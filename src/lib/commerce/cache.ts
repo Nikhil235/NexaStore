@@ -724,73 +724,74 @@ export function getCachedProductBySlug(slug: string) {
       product: SerializedProduct
       reviews: SerializedReview[]
       related: SerializedProduct[]
-    } | null> => {
-      const raw = (await findBySlug('products', slug, { depth: 1 })) as unknown as Record<
-        string,
-        unknown
-      > | null
-      if (!raw) return null
+    } | null> =>
+      withBuildFallback(async () => {
+        const raw = (await findBySlug('products', slug, { depth: 1 })) as unknown as Record<
+          string,
+          unknown
+        > | null
+        if (!raw) return null
 
-      const payload = await getPayloadClient()
-      const productId = String(raw.id)
-      const [varRes, revRes, allProducts] = await Promise.all([
-        payload.find({
-          collection: 'product-variants',
-          overrideAccess: false,
-          where: { product: { equals: productId } },
-          depth: 1,
-          limit: 50,
-        }),
-        payload.find({
-          collection: 'reviews',
-          overrideAccess: false,
-          where: {
-            and: [
-              { product: { equals: productId } },
-              { status: { equals: 'approved' } },
-            ],
-          },
-          sort: '-createdAt',
-          limit: 50,
-          depth: 0,
-        }),
-        getCachedActiveProducts(),
-      ])
+        const payload = await getPayloadClient()
+        const productId = String(raw.id)
+        const [varRes, revRes, allProducts] = await Promise.all([
+          payload.find({
+            collection: 'product-variants',
+            overrideAccess: false,
+            where: { product: { equals: productId } },
+            depth: 1,
+            limit: 50,
+          }),
+          payload.find({
+            collection: 'reviews',
+            overrideAccess: false,
+            where: {
+              and: [
+                { product: { equals: productId } },
+                { status: { equals: 'approved' } },
+              ],
+            },
+            sort: '-createdAt',
+            limit: 50,
+            depth: 0,
+          }),
+          getCachedActiveProducts(),
+        ])
 
-      const variants = (varRes.docs as unknown as Array<Record<string, unknown>>).map(
-        serializeVariant,
-      )
-      const product = serializeProduct(raw, variants)
-      const reviews: SerializedReview[] = (
-        revRes.docs as unknown as Array<Record<string, unknown>>
-      ).map((r) => ({
-        id: String(r.id),
-        productId,
-        authorName: String(r.authorName ?? 'Verified Customer'),
-        rating: Number(r.rating ?? 5),
-        title: String(r.title ?? ''),
-        body: String(r.body ?? ''),
-        isVerifiedPurchase: Boolean(r.isVerifiedPurchase),
-        helpfulCount: Number(r.helpfulCount ?? 0),
-        photoUrls: Array.isArray(r.photoUrls)
-          ? (r.photoUrls as Array<{ url?: string }>)
-              .map((p) => String(p?.url ?? '').trim())
-              .filter(Boolean)
-          : [],
-        createdAt: String(r.createdAt ?? new Date().toISOString()),
-      }))
+        const variants = (varRes.docs as unknown as Array<Record<string, unknown>>).map(
+          serializeVariant,
+        )
+        const product = serializeProduct(raw, variants)
+        const reviews: SerializedReview[] = (
+          revRes.docs as unknown as Array<Record<string, unknown>>
+        ).map((r) => ({
+          id: String(r.id),
+          productId,
+          authorName: String(r.authorName ?? 'Verified Customer'),
+          rating: Number(r.rating ?? 5),
+          title: String(r.title ?? ''),
+          body: String(r.body ?? ''),
+          isVerifiedPurchase: Boolean(r.isVerifiedPurchase),
+          helpfulCount: Number(r.helpfulCount ?? 0),
+          photoUrls: Array.isArray(r.photoUrls)
+            ? (r.photoUrls as Array<{ url?: string }>)
+                .map((p) => String(p?.url ?? '').trim())
+                .filter(Boolean)
+            : [],
+          createdAt: String(r.createdAt ?? new Date().toISOString()),
+        }))
 
-      const related = allProducts
-        .filter((p) => p.id !== product.id)
-        .sort((a, b) => {
-          const aSame = a.category?.id === product.category?.id ? 1 : 0
-          const bSame = b.category?.id === product.category?.id ? 1 : 0
-          return bSame - aSame
-        })
-        .slice(0, 4)
+        const related = allProducts
+          .filter((p) => p.id !== product.id)
+          .sort((a, b) => {
+            const aSame = a.category?.id === product.category?.id ? 1 : 0
+            const bSame = b.category?.id === product.category?.id ? 1 : 0
+            return bSame - aSame
+          })
+          .slice(0, 4)
 
-      return { product, reviews, related }
-    },
+        return { product, reviews, related }
+      }, null),
     ['nexastore-product-by-slug', slug],
     { tags: [CACHE_TAGS.product(slug), CACHE_TAGS.PRODUCTS_LIST, CACHE_TAGS.MEDIA] },
   )()
@@ -798,22 +799,23 @@ export function getCachedProductBySlug(slug: string) {
 
 export function getCachedCategoryBySlug(slug: string) {
   return unstable_cache(
-    async (): Promise<SerializedCategory | null> => {
-      const raw = (await findBySlug('categories', slug, { depth: 1 })) as unknown as Record<
-        string,
-        unknown
-      > | null
-      if (!raw) return null
-      return {
-        id: String(raw.id),
-        name: String(raw.name ?? ''),
-        slug: String(raw.slug ?? ''),
-        description: String(raw.description ?? ''),
-        image: serializeMedia(raw.image),
-        seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
-        seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
-      }
-    },
+    async (): Promise<SerializedCategory | null> =>
+      withBuildFallback(async () => {
+        const raw = (await findBySlug('categories', slug, { depth: 1 })) as unknown as Record<
+          string,
+          unknown
+        > | null
+        if (!raw) return null
+        return {
+          id: String(raw.id),
+          name: String(raw.name ?? ''),
+          slug: String(raw.slug ?? ''),
+          description: String(raw.description ?? ''),
+          image: serializeMedia(raw.image),
+          seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
+          seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
+        }
+      }, null),
     ['nexastore-category-by-slug', slug],
     { tags: [CACHE_TAGS.category(slug), CACHE_TAGS.CATEGORIES_LIST, CACHE_TAGS.MEDIA] },
   )()
@@ -821,24 +823,25 @@ export function getCachedCategoryBySlug(slug: string) {
 
 export function getCachedCollectionBySlug(slug: string) {
   return unstable_cache(
-    async (): Promise<SerializedCollection | null> => {
-      const raw = (await findBySlug('collections', slug, { depth: 1 })) as unknown as Record<
-        string,
-        unknown
-      > | null
-      if (!raw) return null
-      return {
-        id: String(raw.id),
-        name: String(raw.name ?? ''),
-        slug: String(raw.slug ?? ''),
-        tagline: String(raw.tagline ?? ''),
-        description: String(raw.description ?? ''),
-        isFeatured: Boolean(raw.isFeatured),
-        image: serializeMedia(raw.image),
-        seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
-        seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
-      }
-    },
+    async (): Promise<SerializedCollection | null> =>
+      withBuildFallback(async () => {
+        const raw = (await findBySlug('collections', slug, { depth: 1 })) as unknown as Record<
+          string,
+          unknown
+        > | null
+        if (!raw) return null
+        return {
+          id: String(raw.id),
+          name: String(raw.name ?? ''),
+          slug: String(raw.slug ?? ''),
+          tagline: String(raw.tagline ?? ''),
+          description: String(raw.description ?? ''),
+          isFeatured: Boolean(raw.isFeatured),
+          image: serializeMedia(raw.image),
+          seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
+          seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
+        }
+      }, null),
     ['nexastore-collection-by-slug', slug],
     { tags: [CACHE_TAGS.collection(slug), CACHE_TAGS.COLLECTIONS_LIST, CACHE_TAGS.MEDIA] },
   )()
@@ -846,30 +849,31 @@ export function getCachedCollectionBySlug(slug: string) {
 
 export function getCachedPageBySlug(slug: string) {
   return unstable_cache(
-    async (): Promise<SerializedPage | null> => {
-      const raw = (await findBySlug('pages', slug, { depth: 0 })) as unknown as Record<
-        string,
-        unknown
-      > | null
-      if (!raw) return null
-      return {
-        id: String(raw.id),
-        title: String(raw.title ?? ''),
-        slug: String(raw.slug ?? ''),
-        pageType: (raw.pageType as 'policy' | 'informational') ?? 'policy',
-        summary: String(raw.summary ?? ''),
-        lastUpdatedLabel: String(raw.lastUpdatedLabel ?? 'April 2026'),
-        sections: Array.isArray(raw.sections)
-          ? (raw.sections as Array<Record<string, unknown>>).map((s, idx) => ({
-              id: String(s.id ?? idx),
-              heading: String(s.heading ?? ''),
-              body: String(s.body ?? ''),
-            }))
-          : [],
-        seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
-        seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
-      }
-    },
+    async (): Promise<SerializedPage | null> =>
+      withBuildFallback(async () => {
+        const raw = (await findBySlug('pages', slug, { depth: 0 })) as unknown as Record<
+          string,
+          unknown
+        > | null
+        if (!raw) return null
+        return {
+          id: String(raw.id),
+          title: String(raw.title ?? ''),
+          slug: String(raw.slug ?? ''),
+          pageType: (raw.pageType as 'policy' | 'informational') ?? 'policy',
+          summary: String(raw.summary ?? ''),
+          lastUpdatedLabel: String(raw.lastUpdatedLabel ?? 'April 2026'),
+          sections: Array.isArray(raw.sections)
+            ? (raw.sections as Array<Record<string, unknown>>).map((s, idx) => ({
+                id: String(s.id ?? idx),
+                heading: String(s.heading ?? ''),
+                body: String(s.body ?? ''),
+              }))
+            : [],
+          seoTitle: typeof raw.seoTitle === 'string' ? raw.seoTitle : undefined,
+          seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
+        }
+      }, null),
     ['nexastore-page-by-slug', slug],
     { tags: [CACHE_TAGS.page(slug), CACHE_TAGS.PAGES_LIST] },
   )()
