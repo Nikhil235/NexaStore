@@ -67,12 +67,15 @@ async function main() {
     process.exit(1)
   }
 
-  const dbUri = (
-    process.env.DATABASE_URI ||
-    process.env.POSTGRES_URL ||
-    process.env.DATABASE_URL ||
-    ''
-  ).trim()
+  const dbUri =
+    [
+      process.env.POSTGRES_URL_NON_POOLING,
+      process.env.DATABASE_URI,
+      process.env.POSTGRES_URL,
+      process.env.DATABASE_URL,
+    ]
+      .map((v) => v?.trim() || '')
+      .find((v) => /^postgres(ql)?:\/\//i.test(v)) || ''
   if (!dryRun && !/^postgres(ql)?:\/\//i.test(dbUri)) {
     console.error(
       '[migrate] ERROR: DATABASE_URI must point to PostgreSQL (postgresql://...) unless --dry-run is passed.',

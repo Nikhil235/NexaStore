@@ -6,12 +6,15 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') })
 process.env.PAYLOAD_DB_PUSH = 'true'
 
 async function main() {
-  const dbUri = (
-    process.env.DATABASE_URI ||
-    process.env.POSTGRES_URL ||
-    process.env.DATABASE_URL ||
-    ''
-  ).trim()
+  const dbUri =
+    [
+      process.env.POSTGRES_URL_NON_POOLING,
+      process.env.DATABASE_URI,
+      process.env.POSTGRES_URL,
+      process.env.DATABASE_URL,
+    ]
+      .map((v) => v?.trim() || '')
+      .find((v) => /^postgres(ql)?:\/\//i.test(v)) || ''
   if (!/^postgres(ql)?:\/\//i.test(dbUri)) {
     console.error(
       '[db:push] ERROR: DATABASE_URI must be a PostgreSQL connection string (postgresql://... or postgres://...).',

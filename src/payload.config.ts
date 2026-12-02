@@ -44,13 +44,36 @@ if (!payloadSecret && process.env.NODE_ENV === 'production') {
   throw new Error('PAYLOAD_SECRET environment variable is required in production')
 }
 
-const databaseUri = (
-  process.env.DATABASE_URI ||
-  process.env.POSTGRES_URL ||
-  process.env.DATABASE_URL ||
-  ''
-).trim()
-const isPostgresUri = /^postgres(ql)?:\/\//i.test(databaseUri)
+const isDbPush = process.env.PAYLOAD_DB_PUSH === 'true'
+const pgUriCandidates = isDbPush
+  ? [
+      process.env.POSTGRES_URL_NON_POOLING,
+      process.env.DATABASE_URI,
+      process.env.POSTGRES_URL,
+      process.env.DATABASE_URL,
+    ]
+  : [
+      process.env.DATABASE_URI,
+      process.env.POSTGRES_URL,
+      process.env.DATABASE_URL,
+      process.env.POSTGRES_URL_NON_POOLING,
+    ]
+const databaseUri =
+  pgUriCandidates.map((v) => v?.trim() || '').find((v) => /^postgres(ql)?:\/\//i.test(v)) || ''
+const isPostgresUri = Boolean(databaseUri)
+const isRemotePostgres = isPostgresUri && !/localhost|127\.0\.0\.1/i.test(databaseUri)
+
+function normalizePgConnectionString(uri: string): string {
+  try {
+    const parsed = new URL(uri)
+    parsed.searchParams.delete('sslmode')
+    parsed.searchParams.delete('supa')
+    return parsed.toString()
+  } catch {
+    return uri
+  }
+}
+
 const cloudinaryEnabled = isCloudinaryConfigured()
 const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim() || ''
 const vercelBlobEnabled = !cloudinaryEnabled && Boolean(blobToken)
@@ -62,12 +85,17 @@ export default buildConfig({
   db: postgresAdapter({
     idType: 'uuid',
     pool: {
-      connectionString: isPostgresUri ? databaseUri : undefined,
+      connectionString: isPostgresUri
+        ? isRemotePostgres
+          ? normalizePgConnectionString(databaseUri)
+          : databaseUri
+        : undefined,
+      ssl: isRemotePostgres ? { rejectUnauthorized: false } : undefined,
       max: Number(process.env.PG_POOL_MAX || 10),
       idleTimeoutMillis: 20_000,
       connectionTimeoutMillis: 10_000,
     },
-    push: process.env.PAYLOAD_DB_PUSH === 'true',
+    push: isDbPush,
   }),
   admin: {
     user: Admins.slug,
