@@ -1,0 +1,10 @@
+{
+  "description": "Shop products, manage carts and orders, and track purchases through a responsive online storefront, with account tools and an admin dashboard for store operations.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

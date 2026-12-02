@@ -1,0 +1,75 @@
+{
+  "name": "figma-make-app",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev --webpack --port 3000 --hostname 127.0.0.1",
+    "dev:turbo": "cross-env NODE_OPTIONS=--no-deprecation next dev --port 3000 --hostname 127.0.0.1",
+    "build": "cross-env NODE_OPTIONS=--no-deprecation payload build",
+    "vercel-build": "cross-env NODE_OPTIONS=--no-deprecation payload build",
+    "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
+    "format": "oxfmt",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seed": "cross-env NODE_OPTIONS=--no-deprecation tsx src/seed.ts",
+    "db:push": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/db-push.ts",
+    "db:migrate-sqlite": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/migrate-sqlite-to-postgres.ts",
+    "db:studio": "cross-env NODE_OPTIONS=--no-deprecation drizzle-kit studio --config=drizzle.config.ts",
+    "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
+    "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
+    "payload": "cross-env NODE_OPTIONS=--no-deprecation payload"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.10",
+    "@payloadcms/db-postgres": "4.0.0-beta.11",
+    "@payloadcms/next": "4.0.0-beta.11",
+    "@payloadcms/plugin-cloud-storage": "4.0.0-beta.11",
+    "@payloadcms/plugin-mcp": "4.0.0-beta.11",
+    "@payloadcms/richtext-lexical": "4.0.0-beta.11",
+    "@payloadcms/storage-vercel-blob": "4.0.0-beta.11",
+    "@payloadcms/translations": "4.0.0-beta.11",
+    "@payloadcms/ui": "4.0.0-beta.11",
+    "dotenv": "^16.4.7",
+    "graphql": "^16.8.1",
+    "html-react-parser": "^5.2.10",
+    "lucide-react": "^1.84.0",
+    "monaco-editor": "0.55.1",
+    "next": "16.4.6",
+    "payload": "4.0.0-beta.11",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.92.0",
+    "recharts": "^3.11.3",
+    "sharp": "^0.35.4",
+    "sonner": "^2.0.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@libsql/client": "^0.18.0",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "24.12.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "cross-env": "^7.0.3",
+    "drizzle-kit": "^0.30.6",
+    "oxfmt": "^0.73.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": "^9 || ^10 || ^11"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp",
+      "esbuild",
+      "unrs-resolver"
+    ]
+  }
+}

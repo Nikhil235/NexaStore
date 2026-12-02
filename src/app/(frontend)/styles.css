@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+
+  --color-canvas: var(--surface-canvas);
+  --color-surface: var(--surface-elevated);
+  --color-stone-soft: var(--surface-subtle);
+  --color-ink: var(--ink-primary);
+  --color-muted: var(--ink-secondary);
+  --color-hairline: var(--border-hairline);
+  --color-bronze: var(--accent-bronze);
+  --color-sage: var(--accent-sage);
+}
+
+:root {
+  --surface-canvas: #faf9f6;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f2efea;
+  --ink-primary: #111110;
+  --ink-secondary: #57534e;
+  --border-hairline: #e5e0d8;
+  --accent-bronze: #9a5524;
+  --accent-sage: #1e6b45;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dark {
+  --surface-canvas: #0e0e0d;
+  --surface-elevated: #171715;
+  --surface-subtle: #201f1d;
+  --ink-primary: #f5f2eb;
+  --ink-secondary: #a8a29e;
+  --border-hairline: #2c2a27;
+  --accent-bronze: #d99152;
+  --accent-sage: #34d399;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+  }
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-bronze);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button:not(:disabled):active {
+      transform: scale(0.97);
+    }
+    .group:hover .product-card-img {
+      transform: scale(1.04);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.figma-custom-code-fragment {
+  display: contents;
+}
+
+.figma-bypass-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2147483647;
+  transform: translateY(-150%);
+  border-radius: 6px;
+  background: #111827;
+  color: #fff;
+  padding: 8px 12px;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.figma-bypass-link:focus {
+  transform: translateY(0);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111110 !important;
+  }
+}

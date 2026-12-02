@@ -1,0 +1,96 @@
+import type { CollectionConfig } from 'payload'
+import { ADMIN_ROLES, SUPPORT_ROLES, isCmsOrRole } from '@/access/roles'
+
+export const Payments: CollectionConfig = {
+  slug: 'payments',
+  admin: {
+    useAsTitle: 'providerPaymentIntentId',
+    group: 'Commerce',
+    defaultColumns: [
+      'providerPaymentIntentId',
+      'gatewayOrderId',
+      'gatewayPaymentId',
+      'order',
+      'provider',
+      'method',
+      'amount',
+      'status',
+      'createdAt',
+    ],
+  },
+  access: {
+    read: isCmsOrRole(SUPPORT_ROLES),
+    create: isCmsOrRole(ADMIN_ROLES),
+    update: isCmsOrRole(ADMIN_ROLES),
+    delete: () => false,
+  },
+  fields: [
+    { name: 'order', type: 'relationship', relationTo: 'orders', required: true, index: true },
+    { name: 'cart', type: 'relationship', relationTo: 'carts', index: true },
+    {
+      name: 'provider',
+      type: 'select',
+      required: true,
+      defaultValue: 'demo_gateway',
+      options: [
+        { label: 'NexaPay Test Gateway', value: 'demo_gateway' },
+        { label: 'Razorpay', value: 'razorpay' },
+        { label: 'Stripe India', value: 'stripe' },
+        { label: 'Cash on Delivery', value: 'cod' },
+      ],
+    },
+    {
+      name: 'method',
+      type: 'select',
+      required: true,
+      defaultValue: 'upi',
+      options: [
+        { label: 'UPI', value: 'upi' },
+        { label: 'Card', value: 'card' },
+        { label: 'Netbanking', value: 'netbanking' },
+        { label: 'COD', value: 'cod' },
+      ],
+    },
+    { name: 'providerPaymentIntentId', type: 'text', required: true, index: true },
+    {
+      name: 'idempotencyKey',
+      type: 'text',
+      unique: true,
+      index: true,
+    },
+    {
+      name: 'gatewayOrderId',
+      type: 'text',
+      index: true,
+      label: 'Gateway Order ID (e.g. Razorpay order_...)',
+    },
+    {
+      name: 'gatewayPaymentId',
+      type: 'text',
+      index: true,
+      label: 'Gateway Payment ID (e.g. Razorpay pay_...)',
+    },
+    { name: 'amount', type: 'number', required: true, min: 0 },
+    { name: 'refundedAmount', type: 'number', defaultValue: 0, min: 0 },
+    { name: 'currency', type: 'text', defaultValue: 'INR' },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'created',
+      index: true,
+      options: [
+        { label: 'Created', value: 'created' },
+        { label: 'Pending', value: 'pending' },
+        { label: 'Succeeded', value: 'succeeded' },
+        { label: 'Failed', value: 'failed' },
+        { label: 'Cancelled', value: 'cancelled' },
+        { label: 'Partially Refunded', value: 'partially_refunded' },
+        { label: 'Refunded', value: 'refunded' },
+      ],
+    },
+    { name: 'failureReason', type: 'text' },
+    { name: 'metadata', type: 'json' },
+  ],
+  timestamps: true,
+}
