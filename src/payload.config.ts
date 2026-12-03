@@ -54,9 +54,9 @@ const pgUriCandidates = isDbPush
     ]
   : [
       process.env.DATABASE_URI,
-      process.env.POSTGRES_URL_NON_POOLING,
       process.env.POSTGRES_URL,
       process.env.DATABASE_URL,
+      process.env.POSTGRES_URL_NON_POOLING,
     ]
 const databaseUri =
   pgUriCandidates.map((v) => v?.trim() || '').find((v) => /^postgres(ql)?:\/\//i.test(v)) || ''
@@ -91,8 +91,8 @@ export default buildConfig({
           : databaseUri
         : undefined,
       ssl: isRemotePostgres ? { rejectUnauthorized: false } : undefined,
-      max: isDbPush ? 4 : Number(process.env.PG_POOL_MAX || 5),
-      idleTimeoutMillis: 30_000,
+      max: isDbPush ? 4 : Number(process.env.PG_POOL_MAX || 3),
+      idleTimeoutMillis: isDbPush ? 30_000 : 10_000,
       connectionTimeoutMillis: isDbPush ? 60_000 : 15_000,
       allowExitOnIdle: true,
     },
