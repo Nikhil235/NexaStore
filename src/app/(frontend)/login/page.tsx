@@ -63,10 +63,10 @@ function LoginForm() {
   }
 
   return (
-    <section className="mx-auto max-w-md px-4 py-16 sm:px-6">
-      <div className="rounded-3xl border border-hairline bg-surface p-8">
+    <section className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16">
+      <div className="rounded-2xl border border-hairline bg-surface p-5 sm:rounded-3xl sm:p-8">
         <p className="font-mono text-[11px] tracking-[0.2em] text-bronze uppercase">NexaStore ID</p>
-        <h1 className="mt-2 font-display text-4xl text-ink">Sign In</h1>
+        <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl">Sign In</h1>
         <p className="mt-1.5 text-xs text-muted">
           Access your orders, GST tax invoices, wishlist, and saved Indian addresses.
         </p>

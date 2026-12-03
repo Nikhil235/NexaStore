@@ -46,10 +46,10 @@ export default async function CategoryPage({
   const categoryProducts = allProducts.filter((p) => p.category?.slug === category.slug)
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mb-10 border-b border-hairline pb-8">
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <div className="mb-6 border-b border-hairline pb-5 sm:mb-10 sm:pb-8">
         <p className="font-mono text-[11px] tracking-[0.2em] text-bronze uppercase">Category</p>
-        <h1 className="mt-2 font-display text-4xl text-ink sm:text-5xl">{category.name}</h1>
+        <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl lg:text-5xl">{category.name}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">{category.description}</p>
       </div>
       <Suspense fallback={<div className="py-12 text-xs text-muted">Loading objects…</div>}>

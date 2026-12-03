@@ -20,8 +20,8 @@ export function AccountNav({ role, name, email }: { role: string; name: string; 
   ]
 
   return (
-    <aside className="no-print space-y-5">
-      <div className="rounded-2xl border border-hairline bg-surface p-5">
+    <aside className="no-print space-y-4 lg:space-y-5">
+      <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
         <p className="font-mono text-[10px] tracking-[0.16em] text-bronze uppercase">
           {role.replace(/_/g, ' ')}
         </p>
@@ -29,7 +29,7 @@ export function AccountNav({ role, name, email }: { role: string; name: string; 
         <p className="mt-0.5 truncate font-mono text-[11px] text-muted">{email}</p>
       </div>
 
-      <nav className="space-y-1 rounded-2xl border border-hairline bg-surface p-3">
+      <nav className="flex gap-1.5 overflow-x-auto rounded-2xl border border-hairline bg-surface p-2 lg:block lg:space-y-1 lg:overflow-visible lg:p-3">
         {links.map((l) => {
           const Icon = l.icon
           const active =
@@ -38,11 +38,11 @@ export function AccountNav({ role, name, email }: { role: string; name: string; 
             <Link
               key={l.href}
               href={l.href}
-              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium transition ${
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-medium transition lg:gap-2.5 lg:whitespace-normal ${
                 active ? 'bg-ink text-canvas' : 'text-muted hover:bg-stone-soft hover:text-ink'
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4 w-4 shrink-0" />
               {l.label}
             </Link>
           )
@@ -50,9 +50,9 @@ export function AccountNav({ role, name, email }: { role: string; name: string; 
         {role !== 'customer' && (
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-bronze hover:bg-bronze/10"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-medium text-bronze hover:bg-bronze/10 lg:gap-2.5 lg:whitespace-normal"
           >
-            <LayoutDashboard className="h-4 w-4" />
+            <LayoutDashboard className="h-4 w-4 shrink-0" />
             Operations Dashboard
           </Link>
         )}
@@ -63,9 +63,9 @@ export function AccountNav({ role, name, email }: { role: string; name: string; 
             router.push('/')
             router.refresh()
           }}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-medium text-red-600 hover:bg-red-50 lg:w-full lg:gap-2.5 lg:whitespace-normal dark:hover:bg-red-950/30"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-4 w-4 shrink-0" />
           Sign Out
         </button>
       </nav>

@@ -95,12 +95,12 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
       onClick={() => setCartDrawerOpen(false)}
     >
       <div
-        className={`flex h-full w-full max-w-md flex-col border-l border-hairline bg-canvas shadow-2xl transition-transform duration-200 ease-[var(--ease-drawer)] ${
+        className={`flex h-dvh w-full max-w-md flex-col border-l border-hairline bg-canvas shadow-2xl transition-transform duration-200 ease-[var(--ease-drawer)] ${
           cartDrawerOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
+        <div className="flex items-center justify-between border-b border-hairline px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4 text-ink" />
             <h2 className="font-display text-2xl text-ink">Your Bag</h2>
@@ -119,8 +119,8 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
         </div>
 
         {items.length > 0 && (
-          <div className="border-b border-hairline bg-stone-soft/70 px-6 py-3">
-            <div className="flex items-center justify-between gap-2 text-xs text-ink">
+          <div className="border-b border-hairline bg-stone-soft/70 px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink">
               <div className="flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5 shrink-0 text-bronze" />
                 {remaining <= 0 ? (
@@ -158,7 +158,7 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-stone-soft text-muted">
@@ -311,7 +311,7 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
         </div>
 
         {items.length > 0 && quote && (
-          <div className="border-t border-hairline bg-surface px-6 py-5">
+          <div className="border-t border-hairline bg-surface px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             {offers.length > 0 && (
               <div className="mb-3 border-b border-hairline pb-3">
                 <button

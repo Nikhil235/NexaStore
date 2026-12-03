@@ -54,27 +54,27 @@ export default function AccountWishlistPage() {
             return (
               <div
                 key={p.id}
-                className="flex gap-4 rounded-2xl border border-hairline bg-surface p-4"
+                className="flex gap-3.5 rounded-2xl border border-hairline bg-surface p-4 sm:gap-4"
               >
                 <Link
                   href={`/products/${p.slug}`}
-                  className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-stone-soft"
+                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-stone-soft sm:h-24 sm:w-24"
                 >
                   {p.primaryImage && (
                     <Image
                       src={p.primaryImage.url}
                       alt={p.primaryImage.alt}
                       fill
-                      sizes="96px"
+                      sizes="(max-width: 640px) 80px, 96px"
                       className="object-cover"
                     />
                   )}
                 </Link>
-                <div className="flex flex-1 flex-col justify-between">
+                <div className="flex min-w-0 flex-1 flex-col justify-between">
                   <div>
                     <Link
                       href={`/products/${p.slug}`}
-                      className="text-sm font-medium text-ink hover:underline"
+                      className="line-clamp-2 text-sm font-medium text-ink hover:underline"
                     >
                       {p.title}
                     </Link>
@@ -82,7 +82,7 @@ export default function AccountWishlistPage() {
                       {formatINR(p.basePrice)}
                     </p>
                   </div>
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     {v && (
                       <button
                         type="button"

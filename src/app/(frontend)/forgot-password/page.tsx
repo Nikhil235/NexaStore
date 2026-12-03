@@ -70,9 +70,9 @@ function ForgotPasswordForm() {
   }
 
   return (
-    <section className="mx-auto max-w-md px-4 py-16 sm:px-6">
-      <div className="rounded-3xl border border-hairline bg-surface p-8">
-        <h1 className="font-display text-4xl text-ink">
+    <section className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16">
+      <div className="rounded-2xl border border-hairline bg-surface p-5 sm:rounded-3xl sm:p-8">
+        <h1 className="font-display text-3xl text-ink sm:text-4xl">
           {token ? 'Set New Password' : 'Reset Password'}
         </h1>
         {token ? (

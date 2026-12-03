@@ -187,9 +187,9 @@ function OrderConfirmationContent({ orderNumber }: { orderNumber: string }) {
     order.status === 'payment_failed'
 
   return (
-    <section className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:space-y-8 sm:px-6 sm:py-12 lg:px-8">
       <div
-        className={`no-print rounded-3xl border p-8 ${
+        className={`no-print rounded-2xl border p-5 sm:rounded-3xl sm:p-8 ${
           failed
             ? 'border-amber-400/50 bg-amber-50/70 dark:bg-amber-950/20'
             : 'border-sage/30 bg-sage/10'

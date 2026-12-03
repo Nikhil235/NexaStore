@@ -107,7 +107,7 @@ export default async function ProductDetailPage({
   }
 
   return (
-    <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <article className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
@@ -117,7 +117,7 @@ export default async function ProductDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-muted sm:mb-8">
         <Link href="/" className="hover:text-ink">
           Home
         </Link>
@@ -134,7 +134,7 @@ export default async function ProductDetailPage({
           </>
         )}
         <ChevronRight className="h-3.5 w-3.5" />
-        <span className="text-ink">{product.title}</span>
+        <span className="max-w-[180px] truncate text-ink sm:max-w-none">{product.title}</span>
       </nav>
 
       <ProductDetailClient
@@ -148,12 +148,12 @@ export default async function ProductDetailPage({
       />
 
       {related.length > 0 && (
-        <section className="mt-24 border-t border-hairline pt-14">
+        <section className="mt-14 border-t border-hairline pt-10 sm:mt-24 sm:pt-14">
           <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
             Complementary Pieces
           </p>
           <h2 className="mt-1 font-display text-3xl text-ink">You May Also Appreciate</h2>
-          <div className="mt-8 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 max-[359px]:grid-cols-1 sm:mt-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard key={p.id} product={toProductCardItem(p)} />
             ))}

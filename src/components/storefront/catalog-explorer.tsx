@@ -75,6 +75,20 @@ export function CatalogExplorer({
   const [loading, setLoading] = useState(false)
   const didMountRef = useRef(false)
 
+  useEffect(() => {
+    if (!mobileFiltersOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileFiltersOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileFiltersOpen])
+
   // Sync incoming ?q= from header search navigation
   useEffect(() => {
     const nextQ = searchParams.get('q') ?? ''
@@ -372,7 +386,7 @@ export function CatalogExplorer({
       </aside>
 
       <div className="lg:col-span-9">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 border-b border-hairline pb-4 sm:mb-6 sm:gap-4">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -387,8 +401,8 @@ export function CatalogExplorer({
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="plp-sort" className="text-xs text-muted">
+          <div className="flex min-w-0 items-center gap-2">
+            <label htmlFor="plp-sort" className="sr-only text-xs text-muted sm:not-sr-only">
               Sort by
             </label>
             <select
@@ -398,7 +412,7 @@ export function CatalogExplorer({
                 setSort(e.target.value)
                 setPage(1)
               }}
-              className="rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-xs font-medium text-ink focus:border-ink focus:outline-none"
+              className="max-w-full min-w-0 rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-xs font-medium text-ink focus:border-ink focus:outline-none"
             >
               <option value="popularity">Most Popular</option>
               <option value="newest">Newest Arrivals</option>
@@ -410,8 +424,54 @@ export function CatalogExplorer({
         </div>
 
         {mobileFiltersOpen && (
-          <div className="mb-6 rounded-2xl border border-hairline bg-surface p-5 lg:hidden">
-            {filterPanel}
+          <div
+            className="fixed inset-0 z-50 flex lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter catalog"
+          >
+            <div
+              className="fixed inset-0 bg-ink/50 backdrop-blur-xs"
+              onClick={() => setMobileFiltersOpen(false)}
+              aria-hidden="true"
+            />
+            <div className="relative z-10 flex h-dvh w-full max-w-sm flex-col border-r border-hairline bg-canvas shadow-2xl">
+              <div className="flex items-center justify-between border-b border-hairline px-4 py-3.5">
+                <span className="font-mono text-xs font-semibold tracking-wider text-ink uppercase">
+                  Filters
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-hairline text-muted hover:text-ink"
+                  aria-label="Close filters"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto px-4 py-5">{filterPanel}</div>
+              <div className="flex items-center gap-2.5 border-t border-hairline bg-surface px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetFilters()
+                      setMobileFiltersOpen(false)
+                    }}
+                    className="rounded-full border border-hairline px-4 py-2.5 text-xs font-medium text-ink"
+                  >
+                    Reset
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="flex-1 rounded-full bg-ink px-5 py-2.5 text-xs font-medium text-canvas"
+                >
+                  Show {total} Object{total === 1 ? '' : 's'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -551,7 +611,7 @@ export function CatalogExplorer({
           <>
             <div
               aria-busy={loading}
-              className={`grid grid-cols-1 gap-x-6 gap-y-10 transition-opacity duration-150 sm:grid-cols-2 xl:grid-cols-3 ${
+              className={`grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity duration-150 max-[359px]:grid-cols-1 sm:gap-x-6 sm:gap-y-10 xl:grid-cols-3 ${
                 loading ? 'pointer-events-none opacity-55' : 'opacity-100'
               }`}
             >

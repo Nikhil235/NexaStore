@@ -40,16 +40,16 @@ export default function CartPage() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="border-b border-hairline pb-6">
+    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <div className="border-b border-hairline pb-5 sm:pb-6">
         <p className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Shopping Bag</p>
-        <h1 className="mt-1 font-display text-4xl text-ink sm:text-5xl">
+        <h1 className="mt-1 font-display text-3xl text-ink sm:text-5xl">
           Your Bag ({cart?.itemCount ?? 0})
         </h1>
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-12 rounded-3xl border border-dashed border-hairline bg-surface/60 px-6 py-20 text-center">
+        <div className="mt-10 rounded-3xl border border-dashed border-hairline bg-surface/60 px-6 py-16 text-center sm:mt-12 sm:py-20">
           <ShoppingBag className="mx-auto h-10 w-10 text-muted" />
           <h2 className="mt-4 font-display text-3xl text-ink">Your bag is currently empty.</h2>
           <p className="mt-2 text-xs text-muted">
@@ -63,37 +63,37 @@ export default function CartPage() {
           </Link>
         </div>
       ) : (
-        <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="mt-8 grid grid-cols-1 gap-8 sm:mt-10 sm:gap-10 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-8">
             {items.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col gap-5 rounded-2xl border border-hairline bg-surface p-5 sm:flex-row"
+                className="flex gap-3.5 rounded-2xl border border-hairline bg-surface p-4 sm:gap-5 sm:p-5"
               >
                 <Link
                   href={`/products/${item.productSlug}`}
-                  className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-stone-soft"
+                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-stone-soft sm:h-28 sm:w-28"
                 >
                   {item.imageUrl && (
                     <Image
                       src={item.imageUrl}
                       alt={item.imageAlt}
                       fill
-                      sizes="112px"
+                      sizes="(max-width: 640px) 80px, 112px"
                       className="object-cover"
                     />
                   )}
                 </Link>
-                <div className="flex flex-1 flex-col justify-between gap-4">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 sm:gap-4">
+                  <div className="flex items-start justify-between gap-2 sm:gap-4">
+                    <div className="min-w-0">
                       <Link
                         href={`/products/${item.productSlug}`}
-                        className="text-base font-medium text-ink hover:underline"
+                        className="line-clamp-2 text-sm font-medium text-ink hover:underline sm:text-base"
                       >
                         {item.productTitle}
                       </Link>
-                      <p className="mt-0.5 font-mono text-xs text-muted">
+                      <p className="mt-0.5 truncate font-mono text-[11px] text-muted sm:text-xs">
                         SKU {item.sku} · HSN {item.hsnCode} · {item.gstRate}% GST incl.
                       </p>
                       {item.availableVariants.length > 1 && (
@@ -104,7 +104,7 @@ export default function CartPage() {
                             onChange={(e) =>
                               void updateCartItem(item.id, item.quantity, e.target.value)
                             }
-                            className="rounded-lg border border-hairline bg-canvas px-2.5 py-1 text-xs text-ink"
+                            className="max-w-full rounded-lg border border-hairline bg-canvas px-2.5 py-1 text-xs text-ink"
                           >
                             {item.availableVariants.map((v) => (
                               <option key={v.id} value={v.id} disabled={v.availableStock <= 0}>
@@ -119,14 +119,14 @@ export default function CartPage() {
                     <button
                       type="button"
                       onClick={() => void removeCartItem(item.id)}
-                      className="rounded-full p-1.5 text-muted hover:bg-stone-soft hover:text-red-600"
+                      className="shrink-0 rounded-full p-1.5 text-muted hover:bg-stone-soft hover:text-red-600"
                       aria-label={`Remove ${item.productTitle}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                     <div className="flex items-center gap-3">
                       <div className="inline-flex items-center rounded-full border border-hairline bg-canvas">
                         <button
@@ -199,12 +199,12 @@ export default function CartPage() {
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                         placeholder="Try NEXA10 or WELCOME500"
-                        className="h-10 flex-1 rounded-xl border border-hairline bg-canvas px-3 font-mono text-xs text-ink uppercase focus:border-ink focus:outline-none"
+                        className="h-10 min-w-0 flex-1 rounded-xl border border-hairline bg-canvas px-3 font-mono text-base text-ink uppercase focus:border-ink focus:outline-none sm:text-xs"
                       />
                       <button
                         type="submit"
                         disabled={applyingCoupon}
-                        className="rounded-xl bg-ink px-4 text-xs font-medium text-canvas"
+                        className="shrink-0 rounded-xl bg-ink px-4 text-xs font-medium text-canvas"
                       >
                         Apply
                       </button>

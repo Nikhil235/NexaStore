@@ -59,7 +59,7 @@ export default function AccountAddressesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl text-ink">Saved Indian Addresses</h1>
           <p className="mt-1 text-xs text-muted">Manage default shipping & billing destinations.</p>
@@ -67,7 +67,7 @@ export default function AccountAddressesPage() {
         <button
           type="button"
           onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-medium text-canvas"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Address
@@ -77,7 +77,7 @@ export default function AccountAddressesPage() {
       {showForm && (
         <form
           onSubmit={handleAdd}
-          className="grid grid-cols-1 gap-4 rounded-2xl border border-hairline bg-surface p-6 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-4 rounded-2xl border border-hairline bg-surface p-4 sm:grid-cols-2 sm:p-6"
         >
           <input
             required

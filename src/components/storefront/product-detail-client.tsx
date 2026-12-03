@@ -336,8 +336,8 @@ export function ProductDetailClient({
   }
 
   return (
-    <div className="space-y-20 pb-24 lg:pb-0">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+    <div className="space-y-12 pb-28 sm:space-y-20 lg:pb-0">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Gallery */}
         <div className="space-y-4 lg:col-span-7">
           <div
@@ -424,7 +424,7 @@ export function ProductDetailClient({
                 </>
               )}
             </div>
-            <h1 className="mt-2 font-display text-4xl leading-[1.08] tracking-tight text-ink sm:text-5xl">
+            <h1 className="mt-2 font-display text-3xl leading-[1.08] tracking-tight text-ink sm:text-4xl lg:text-5xl">
               {product.title}
             </h1>
             {product.reviewCount > 0 && (
@@ -441,9 +441,9 @@ export function ProductDetailClient({
             )}
           </div>
 
-          <div className="rounded-2xl border border-hairline bg-surface p-5">
-            <div className="flex items-baseline gap-3">
-              <span className="font-mono text-3xl font-semibold text-ink">
+          <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-mono text-2xl font-semibold text-ink sm:text-3xl">
                 {formatINR(price)}
               </span>
               {hasDiscount && (
@@ -585,24 +585,24 @@ export function ProductDetailClient({
 
           {/* Quantity & Primary CTAs */}
           <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="inline-flex h-12 items-center rounded-full border border-hairline bg-surface">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="inline-flex h-11 shrink-0 items-center rounded-full border border-hairline bg-surface sm:h-12">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="px-4 text-muted hover:text-ink"
+                  className="px-3 text-muted hover:text-ink sm:px-4"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="h-3.5 w-3.5" />
                 </button>
-                <span className="min-w-8 text-center font-mono text-sm font-medium text-ink">
+                <span className="min-w-7 text-center font-mono text-sm font-medium text-ink sm:min-w-8">
                   {quantity}
                 </span>
                 <button
                   type="button"
                   disabled={quantity >= Math.max(1, availableStock)}
                   onClick={() => setQuantity((q) => Math.min(Math.max(1, availableStock), q + 1))}
-                  className="px-4 text-muted hover:text-ink disabled:opacity-40"
+                  className="px-3 text-muted hover:text-ink disabled:opacity-40 sm:px-4"
                   aria-label="Increase quantity"
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -613,17 +613,19 @@ export function ProductDetailClient({
                 type="button"
                 disabled={adding || availableStock <= 0}
                 onClick={() => void handleAddToCart(false)}
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-canvas transition hover:opacity-90 disabled:opacity-45"
+                className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-ink px-4 text-xs font-medium text-canvas transition hover:opacity-90 disabled:opacity-45 sm:h-12 sm:px-6 sm:text-sm"
               >
-                <ShoppingBag className="h-4 w-4" />
-                {availableStock <= 0 ? 'Out of Stock' : adding ? 'Adding…' : 'Add to Bag'}
+                <ShoppingBag className="h-4 w-4 shrink-0" />
+                <span className="truncate">
+                  {availableStock <= 0 ? 'Out of Stock' : adding ? 'Adding…' : 'Add to Bag'}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => void toggleWishlist(product.id)}
                 aria-label="Toggle wishlist"
-                className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-hairline bg-surface text-ink transition hover:border-ink"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-hairline bg-surface text-ink transition hover:border-ink sm:h-12 sm:w-12"
               >
                 <Heart
                   className={`h-4 w-4 ${wishlisted ? 'fill-bronze text-bronze' : 'text-ink'}`}
@@ -646,8 +648,10 @@ export function ProductDetailClient({
                 className="rounded-2xl border border-amber-500/40 bg-amber-50/70 p-4 text-xs dark:bg-amber-950/20"
               >
                 <div className="flex items-center gap-2 font-medium text-ink">
-                  <BellRing className="h-4 w-4 text-bronze" />
-                  Notify Me When Back in Stock ({selectedVariant?.optionColor || product.title})
+                  <BellRing className="h-4 w-4 shrink-0 text-bronze" />
+                  <span>
+                    Notify Me When Back in Stock ({selectedVariant?.optionColor || product.title})
+                  </span>
                 </div>
                 {notifySubmitted ? (
                   <p className="mt-2 text-sage">{notifySubmitted}</p>
@@ -659,12 +663,12 @@ export function ProductDetailClient({
                       value={notifyEmail}
                       onChange={(e) => setNotifyEmail(e.target.value)}
                       placeholder="you@domain.in"
-                      className="h-10 flex-1 rounded-xl border border-hairline bg-surface px-3 text-base text-ink focus:border-ink focus:outline-none sm:text-xs"
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-hairline bg-surface px-3 text-base text-ink focus:border-ink focus:outline-none sm:text-xs"
                     />
                     <button
                       type="submit"
                       disabled={submittingNotify}
-                      className="rounded-xl bg-ink px-4 text-xs font-medium text-canvas hover:opacity-90 disabled:opacity-50"
+                      className="shrink-0 rounded-xl bg-ink px-4 text-xs font-medium text-canvas hover:opacity-90 disabled:opacity-50"
                     >
                       {submittingNotify ? 'Saving…' : 'Notify Me'}
                     </button>
@@ -677,8 +681,8 @@ export function ProductDetailClient({
           {/* India Pincode Delivery & COD Serviceability Checker */}
           <div className="rounded-2xl border border-hairline bg-stone-soft/60 p-4">
             <div className="flex items-center gap-2 text-xs font-medium text-ink">
-              <MapPin className="h-4 w-4 text-bronze" />
-              Check Delivery ETA & COD for Your Indian Pincode
+              <MapPin className="h-4 w-4 shrink-0 text-bronze" />
+              <span>Check Delivery ETA & COD for Your Indian Pincode</span>
             </div>
             <form onSubmit={handlePincodeCheck} className="mt-2.5 flex gap-2">
               <input
@@ -688,12 +692,12 @@ export function ProductDetailClient({
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
                 placeholder="e.g. 560038 or 400013"
-                className="h-10 flex-1 rounded-xl border border-hairline bg-surface px-3.5 font-mono text-xs text-ink placeholder:text-muted focus:border-ink focus:outline-none"
+                className="h-10 min-w-0 flex-1 rounded-xl border border-hairline bg-surface px-3.5 font-mono text-base text-ink placeholder:text-muted focus:border-ink focus:outline-none sm:text-xs"
               />
               <button
                 type="submit"
                 disabled={checkingPin}
-                className="rounded-xl bg-ink px-4 text-xs font-medium text-canvas hover:opacity-90"
+                className="shrink-0 rounded-xl bg-ink px-4 text-xs font-medium text-canvas hover:opacity-90"
               >
                 {checkingPin ? 'Checking…' : 'Check'}
               </button>
@@ -748,7 +752,7 @@ export function ProductDetailClient({
         if (!partnerVariant || availableStock <= 0 || !selectedVariant) return null
         const combinedPrice = price + (bundleIncluded ? partnerVariant.price : 0)
         return (
-          <section className="rounded-3xl border border-hairline bg-surface p-6 sm:p-8">
+          <section className="rounded-2xl border border-hairline bg-surface p-4 sm:rounded-3xl sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
               <div>
                 <p className="font-mono text-[10px] tracking-[0.18em] text-bronze uppercase">
@@ -767,22 +771,22 @@ export function ProductDetailClient({
             <div className="mt-5 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
               <div className="space-y-3 lg:col-span-8">
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-canvas p-3.5 text-xs">
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex min-w-0 items-center gap-3">
                     <Check className="h-4 w-4 shrink-0 text-sage" />
-                    <span className="truncate font-medium text-ink">
+                    <span className="line-clamp-2 font-medium text-ink sm:truncate">
                       This item: {product.title} ({selectedVariant.optionColor || selectedVariant.title})
                     </span>
                   </div>
                   <span className="shrink-0 font-mono font-semibold text-ink">{formatINR(price)}</span>
                 </div>
                 <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-hairline bg-canvas p-3.5 text-xs hover:border-ink/40">
-                  <span className="flex items-center gap-3 min-w-0">
+                  <span className="flex min-w-0 items-center gap-3">
                     <input
                       type="checkbox"
                       checked={bundleIncluded}
                       onChange={(e) => setBundleIncluded(e.target.checked)}
                     />
-                    <span className="truncate font-medium text-ink">
+                    <span className="line-clamp-2 font-medium text-ink sm:truncate">
                       Pair with: {bundlePartner.title} ({partnerVariant.optionColor || 'Standard'})
                     </span>
                   </span>
@@ -791,7 +795,7 @@ export function ProductDetailClient({
                   </span>
                 </label>
               </div>
-              <div className="flex flex-col justify-center rounded-2xl border border-hairline bg-stone-soft/60 p-5 lg:col-span-4">
+              <div className="flex flex-col justify-center rounded-2xl border border-hairline bg-stone-soft/60 p-4 sm:p-5 lg:col-span-4">
                 <p className="text-xs text-muted">Pairing Total (Incl. GST)</p>
                 <p className="mt-1 font-mono text-2xl font-semibold text-ink">
                   {formatINR(combinedPrice)}
@@ -826,7 +830,7 @@ export function ProductDetailClient({
       })()}
 
       {/* Why NexaStore vs Generic Imports */}
-      <section className="rounded-3xl border border-hairline bg-surface p-6 sm:p-8">
+      <section className="rounded-2xl border border-hairline bg-surface p-4 sm:rounded-3xl sm:p-8">
         <div className="mb-5">
           <p className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">
             Built for Indian Workspaces
@@ -835,7 +839,27 @@ export function ProductDetailClient({
             Why NexaStore vs. Generic Imports
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className="space-y-3 sm:hidden">
+          {[
+            ['B2B GST Tax Invoice', 'Automated CGST/SGST/IGST PDF with GSTIN', 'Manual follow-up or missing HSN'],
+            ['Warranty & Service', '1-Year Direct Bengaluru Pickup & Swap', 'Unclear overseas return shipping'],
+            ['Indian Power & Surge Safety', 'BIS certified · 110–240V surge tested', 'Unverified regional adapters'],
+            ['Dispatch & Packaging', 'Same-day insured dispatch before 2 PM IST', 'Slow third-party drop-shipping'],
+          ].map(([feat, ours, theirs]) => (
+            <div key={feat} className="rounded-xl border border-hairline bg-canvas p-3.5 text-xs">
+              <p className="font-medium text-ink">{feat}</p>
+              <p className="mt-1.5 flex items-start gap-1.5 font-medium text-sage">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>NexaStore: {ours}</span>
+              </p>
+              <p className="mt-1 flex items-start gap-1.5 text-muted">
+                <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/70" />
+                <span>Generic: {theirs}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[480px] text-left text-xs">
             <thead>
               <tr className="border-b border-hairline font-mono text-[10px] tracking-wider text-muted uppercase">
@@ -873,7 +897,7 @@ export function ProductDetailClient({
       </section>
 
       {/* Editorial Overview & Technical Specifications */}
-      <div className="grid grid-cols-1 gap-12 border-t border-hairline pt-14 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-10 border-t border-hairline pt-12 lg:grid-cols-12 lg:gap-12 lg:pt-14">
         <div className="lg:col-span-6">
           <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
             Craft & Engineering
@@ -887,14 +911,14 @@ export function ProductDetailClient({
           </p>
           <dl className="mt-4 divide-y divide-hairline rounded-2xl border border-hairline bg-surface">
             {product.specs.map((spec) => (
-              <div key={spec.label} className="grid grid-cols-3 gap-4 px-5 py-3.5 text-xs">
+              <div key={spec.label} className="grid grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4 sm:px-5 sm:py-3.5">
                 <dt className="font-medium text-muted">{spec.label}</dt>
-                <dd className="col-span-2 text-ink">{spec.value}</dd>
+                <dd className="break-words text-ink sm:col-span-2">{spec.value}</dd>
               </div>
             ))}
-            <div className="grid grid-cols-3 gap-4 px-5 py-3.5 text-xs">
+            <div className="grid grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3 sm:gap-4 sm:px-5 sm:py-3.5">
               <dt className="font-medium text-muted">HSN / GST Slab</dt>
-              <dd className="col-span-2 font-mono text-ink">
+              <dd className="break-words font-mono text-ink sm:col-span-2">
                 HSN {product.hsnCode} · {product.gstRate}% GST
               </dd>
             </div>
@@ -905,37 +929,37 @@ export function ProductDetailClient({
               type="button"
               onClick={() => setMetrologyOpen((v) => !v)}
               aria-expanded={metrologyOpen}
-              className="flex w-full items-center justify-between px-5 py-3.5 text-left text-xs font-medium text-ink"
+              className="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left text-xs font-medium text-ink sm:px-5"
             >
               <span>Legal Metrology &amp; Importer / Manufacturer Details</span>
-              <span className="font-mono text-muted">{metrologyOpen ? '−' : '+'}</span>
+              <span className="shrink-0 font-mono text-muted">{metrologyOpen ? '−' : '+'}</span>
             </button>
             {metrologyOpen && (
               <dl className="divide-y divide-hairline border-t border-hairline text-xs">
-                <div className="grid grid-cols-3 gap-4 px-5 py-2.5">
+                <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4 sm:px-5">
                   <dt className="text-muted">MRP (Incl. of all taxes)</dt>
-                  <dd className="col-span-2 font-mono text-ink">
+                  <dd className="font-mono text-ink sm:col-span-2">
                     {formatINR(compareAt ?? price)}
                   </dd>
                 </div>
-                <div className="grid grid-cols-3 gap-4 px-5 py-2.5">
+                <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4 sm:px-5">
                   <dt className="text-muted">Net Quantity</dt>
-                  <dd className="col-span-2 text-ink">{product.legalMetrology.netQuantity}</dd>
+                  <dd className="text-ink sm:col-span-2">{product.legalMetrology.netQuantity}</dd>
                 </div>
-                <div className="grid grid-cols-3 gap-4 px-5 py-2.5">
+                <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4 sm:px-5">
                   <dt className="text-muted">Country of Origin</dt>
-                  <dd className="col-span-2 text-ink">{product.legalMetrology.countryOfOrigin}</dd>
+                  <dd className="text-ink sm:col-span-2">{product.legalMetrology.countryOfOrigin}</dd>
                 </div>
-                <div className="grid grid-cols-3 gap-4 px-5 py-2.5">
+                <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4 sm:px-5">
                   <dt className="text-muted">Marketed / Imported By</dt>
-                  <dd className="col-span-2 text-ink">
+                  <dd className="break-words text-ink sm:col-span-2">
                     {product.legalMetrology.manufacturerName},{' '}
                     {product.legalMetrology.manufacturerAddress}
                   </dd>
                 </div>
-                <div className="grid grid-cols-3 gap-4 px-5 py-2.5">
+                <div className="grid grid-cols-1 gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4 sm:px-5">
                   <dt className="text-muted">Consumer Care</dt>
-                  <dd className="col-span-2 text-ink">{product.legalMetrology.customerCare}</dd>
+                  <dd className="break-words text-ink sm:col-span-2">{product.legalMetrology.customerCare}</dd>
                 </div>
               </dl>
             )}
@@ -944,10 +968,10 @@ export function ProductDetailClient({
       </div>
 
       {/* Verified Reviews & Write Review */}
-      <section id="reviews" className="border-t border-hairline pt-14">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <section id="reviews" className="border-t border-hairline pt-12 sm:pt-14">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <div className="flex items-end justify-between">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
                   Verified Feedback
@@ -1106,7 +1130,7 @@ export function ProductDetailClient({
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-hairline bg-surface p-6">
+            <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
               <h3 className="font-display text-2xl text-ink">Write a Review</h3>
               <p className="mt-1 text-xs text-muted">
                 Verified-purchase badges are automatically assigned if you ordered this object.
@@ -1187,8 +1211,8 @@ export function ProductDetailClient({
       </section>
 
       {/* Customer Q&A */}
-      <section id="qa" className="border-t border-hairline pt-14">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <section id="qa" className="border-t border-hairline pt-12 sm:pt-14">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-7">
             <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
               Pre-Purchase Guidance
@@ -1203,7 +1227,7 @@ export function ProductDetailClient({
             ) : (
               <div className="mt-5 space-y-4">
                 {questions.map((q) => (
-                  <div key={q.id} className="rounded-2xl border border-hairline bg-surface p-5 text-xs">
+                  <div key={q.id} className="rounded-2xl border border-hairline bg-surface p-4 text-xs sm:p-5">
                     <p className="font-semibold text-ink">Q: {q.question}</p>
                     {q.answer && (
                       <p className="mt-2 leading-relaxed text-muted">
@@ -1219,7 +1243,7 @@ export function ProductDetailClient({
             )}
           </div>
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-hairline bg-surface p-6">
+            <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
               <div className="flex items-center gap-2">
                 <HelpCircle className="h-4 w-4 text-bronze" />
                 <h3 className="font-display text-2xl text-ink">Ask a Question</h3>
@@ -1262,7 +1286,7 @@ export function ProductDetailClient({
       </section>
 
       {/* Sticky Mobile Buy Bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-ink">

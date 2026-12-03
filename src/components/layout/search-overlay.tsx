@@ -72,7 +72,7 @@ export function SearchOverlay() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-start justify-center bg-ink/50 px-4 pt-16 backdrop-blur-sm transition-opacity duration-150 ease-[var(--ease-out)] sm:pt-24 ${
+      className={`fixed inset-0 z-50 flex items-start justify-center bg-ink/50 px-3 pt-4 backdrop-blur-sm transition-opacity duration-150 ease-[var(--ease-out)] sm:px-4 sm:pt-24 ${
         searchOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none invisible opacity-0'
       }`}
       role="dialog"
@@ -88,7 +88,7 @@ export function SearchOverlay() {
         onClick={(e) => e.stopPropagation()}
       >
         <form
-          className="flex items-center gap-3 border-b border-hairline px-5 py-4"
+          className="flex items-center gap-2.5 border-b border-hairline px-4 py-3 sm:gap-3 sm:px-5 sm:py-4"
           onSubmit={(e) => {
             e.preventDefault()
             setSearchOpen(false)
@@ -102,7 +102,7 @@ export function SearchOverlay() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search headphones, mechanical keyboards, GaN chargers, titanium..."
-            className="w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted focus:outline-none sm:text-sm"
           />
           <button
             type="button"
@@ -114,7 +114,7 @@ export function SearchOverlay() {
           </button>
         </form>
 
-        <div className="max-h-[65vh] overflow-y-auto p-5">
+        <div className="max-h-[75dvh] overflow-y-auto p-4 sm:max-h-[65vh] sm:p-5">
           {results.categories.length > 0 && (
             <div className="mb-5">
               <p className="mb-2 font-mono text-[10px] tracking-[0.18em] text-muted uppercase">
@@ -170,7 +170,7 @@ export function SearchOverlay() {
                     <p className="truncate text-sm font-medium text-ink">{prod.title}</p>
                     <p className="text-xs text-muted">{prod.categoryName}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="font-mono text-sm font-medium text-ink">
                       {formatINR(prod.basePrice)}
                     </p>

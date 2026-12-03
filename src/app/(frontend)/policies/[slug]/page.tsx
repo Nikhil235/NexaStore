@@ -31,11 +31,11 @@ export default async function PolicyPage({
   if (!page) notFound()
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
+    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <p className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
         Last Updated: {page.lastUpdatedLabel}
       </p>
-      <h1 className="mt-2 font-display text-5xl text-ink">{page.title}</h1>
+      <h1 className="mt-2 font-display text-3xl text-ink sm:text-5xl">{page.title}</h1>
       <p className="mt-4 text-sm leading-relaxed text-muted">{page.summary}</p>
 
       <div className="mt-10 space-y-8 border-t border-hairline pt-8">

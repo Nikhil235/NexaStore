@@ -48,7 +48,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-hairline bg-surface p-6">
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
       <input
         type="text"
         name="website"

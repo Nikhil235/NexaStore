@@ -183,7 +183,7 @@ export function DashboardShell({
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-full w-72 border-r border-hairline bg-surface shadow-2xl">
+          <aside className="relative z-10 h-dvh w-[min(18rem,85vw)] border-r border-hairline bg-surface shadow-2xl">
             {renderNavContent(() => setMobileOpen(false))}
           </aside>
         </div>
@@ -191,7 +191,7 @@ export function DashboardShell({
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-hairline bg-canvas/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-hairline bg-canvas/90 px-4 backdrop-blur-md sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

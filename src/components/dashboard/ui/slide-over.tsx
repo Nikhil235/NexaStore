@@ -41,9 +41,9 @@ export function SlideOver({
     >
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <div
-        className={`relative z-10 flex h-full w-full flex-col border-l border-hairline bg-canvas shadow-2xl ${widthClass}`}
+        className={`relative z-10 flex h-dvh w-full flex-col border-l border-hairline bg-canvas shadow-2xl ${widthClass}`}
       >
-        <div className="no-print flex items-start justify-between gap-4 border-b border-hairline bg-surface px-6 py-4">
+        <div className="no-print flex items-start justify-between gap-4 border-b border-hairline bg-surface px-4 py-3.5 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <h2 className="truncate font-display text-2xl text-ink">{title}</h2>
             {subtitle && <p className="mt-0.5 truncate text-xs text-muted">{subtitle}</p>}
@@ -61,10 +61,10 @@ export function SlideOver({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
 
         {footer && (
-          <div className="no-print border-t border-hairline bg-surface px-6 py-4">
+          <div className="no-print border-t border-hairline bg-surface px-4 py-3.5 sm:px-6 sm:py-4">
             {footer}
           </div>
         )}

@@ -24,7 +24,7 @@ export function DataTableToolbar({
     <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-surface p-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-1 flex-wrap items-center gap-2.5">
         {onSearchChange !== undefined && (
-          <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px] sm:max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="search"

@@ -10,9 +10,9 @@ export default async function FaqPage() {
   const home = await getCachedHomeContent()
 
   return (
-    <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <p className="font-mono text-[11px] tracking-[0.2em] text-bronze uppercase">Help Center</p>
-      <h1 className="mt-2 font-display text-5xl text-ink">Frequently Asked Questions</h1>
+      <h1 className="mt-2 font-display text-3xl text-ink sm:text-5xl">Frequently Asked Questions</h1>
       <p className="mt-3 text-sm text-muted">
         Everything about pan-India delivery, GST tax invoices, Cash on Delivery, and warranty care.
       </p>

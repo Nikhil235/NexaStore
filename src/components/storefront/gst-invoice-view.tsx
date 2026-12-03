@@ -92,15 +92,15 @@ export function GstInvoiceView({
     : null
 
   return (
-    <div className="rounded-2xl border border-hairline bg-surface p-6 sm:p-8">
+    <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-6">
-        <div>
+        <div className="min-w-0">
           <p className="font-mono text-[10px] tracking-[0.2em] text-muted uppercase">
             Tax Invoice (Original for Recipient)
           </p>
-          <h2 className="mt-1 font-display text-3xl text-ink">{storeName} Retail Pvt. Ltd.</h2>
-          <p className="mt-1 text-xs text-muted">{warehouseAddress}</p>
-          <p className="mt-1 font-mono text-xs text-ink">Supplier GSTIN: {storeGstin}</p>
+          <h2 className="mt-1 font-display text-2xl text-ink sm:text-3xl">{storeName} Retail Pvt. Ltd.</h2>
+          <p className="mt-1 break-words text-xs text-muted">{warehouseAddress}</p>
+          <p className="mt-1 font-mono text-xs break-all text-ink">Supplier GSTIN: {storeGstin}</p>
         </div>
 
         <div className="space-y-1 text-left sm:text-right">
@@ -198,7 +198,37 @@ export function GstInvoiceView({
         </div>
       </div>
 
-      <div className="mt-6 overflow-x-auto">
+      <div className="mt-6 space-y-3 sm:hidden print:hidden">
+        {(order.items ?? []).map((item, i) => (
+          <div key={`${item.sku}-m-${i}`} className="rounded-xl border border-hairline bg-canvas p-3.5 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-medium text-ink">{item.titleSnapshot}</p>
+                <p className="mt-0.5 font-mono text-[11px] text-muted">
+                  {item.variantTitleSnapshot} · {item.sku}
+                </p>
+              </div>
+              <span className="shrink-0 font-mono font-semibold text-ink">
+                {formatINR(item.lineTotal, true)}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-hairline pt-2 font-mono text-[11px] text-muted">
+              <span>HSN {item.hsnCode}</span>
+              <span>Qty {item.quantity}</span>
+              <span>GST {item.gstRate}%</span>
+              {isIntra ? (
+                <span>
+                  CGST {formatINR(item.cgstAmount ?? 0, true)} · SGST {formatINR(item.sgstAmount ?? 0, true)}
+                </span>
+              ) : (
+                <span>IGST {formatINR(item.igstAmount ?? 0, true)}</span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 hidden overflow-x-auto sm:block print:block">
         <table className="w-full min-w-[600px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-hairline font-mono text-[10px] tracking-wider text-muted uppercase">

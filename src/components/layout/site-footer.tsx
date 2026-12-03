@@ -12,8 +12,8 @@ export function SiteFooter({
 }) {
   return (
     <footer className="no-print border-t border-hairline bg-stone-soft/60">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 border-b border-hairline pb-12 sm:grid-cols-3">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
+        <div className="grid grid-cols-1 gap-6 border-b border-hairline pb-10 sm:grid-cols-3 sm:gap-8 sm:pb-12">
           <div className="flex items-start gap-3">
             <Truck className="mt-0.5 h-5 w-5 shrink-0 text-bronze" />
             <div>
@@ -59,7 +59,7 @@ export function SiteFooter({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 lg:col-span-3">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:col-span-3">
             <div>
               <h3 className="font-mono text-[11px] tracking-[0.18em] text-ink uppercase">Catalog</h3>
               <ul className="mt-4 space-y-2.5 text-xs text-muted">
@@ -142,8 +142,10 @@ export function SiteFooter({
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-hairline pt-6 text-[11px] text-muted sm:flex-row">
-          <p>© {new Date().getFullYear()} {settings.storeName} Retail Pvt. Ltd. All rights reserved.</p>
-          <div className="flex items-center gap-4 font-mono">
+          <p className="text-center sm:text-left">
+            © {new Date().getFullYear()} {settings.storeName} Retail Pvt. Ltd. All rights reserved.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono sm:justify-end">
             <span>UPI</span>
             <span>RuPay / Visa / MC</span>
             <span>Netbanking</span>

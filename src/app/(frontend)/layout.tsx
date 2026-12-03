@@ -1,5 +1,5 @@
 import React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import Script from "next/script"
 import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google"
 import { BodyCustomCode, renderHeadCustomCode } from "@/lib/make-custom-code"
@@ -51,6 +51,12 @@ const socialImage = makeSiteSettings.openGraph?.image
 const googleAnalyticsId = sanitizeHtmlAttribute(
   makeSiteSettings.analytics?.googleAnalyticsId,
 )
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -106,13 +112,13 @@ export default async function RootLayout({
         {renderHeadCustomCode(customScripts?.headStart, "head-start")}
         {renderHeadCustomCode(customScripts?.headEnd, "head-end")}
       </head>
-      <body className="min-h-screen bg-canvas text-ink font-sans antialiased selection:bg-bronze/20 selection:text-ink">
+      <body className="min-h-dvh overflow-x-clip bg-canvas text-ink font-sans antialiased selection:bg-bronze/20 selection:text-ink">
         <BodyCustomCode html={customScripts?.bodyStart} />
         <a className="figma-bypass-link" href="#main-content">
           {addBypassLinks ? "Skip to content" : "Skip to main content"}
         </a>
         <StorefrontProvider>
-          <div id="root" tabIndex={-1} className="flex min-h-screen flex-col">
+          <div id="root" tabIndex={-1} className="flex min-h-dvh flex-col overflow-x-clip">
             <SiteHeader
               announcement={homeContent.announcementBarText}
               storeName={settings.storeName}

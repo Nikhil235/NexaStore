@@ -81,7 +81,7 @@ export default function AccountRewardsPage() {
                 <Share2 className="h-4 w-4 text-bronze" />
                 Invite Friends · Give ₹500, Get ₹500
               </div>
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <code className="rounded-lg border border-hairline bg-surface px-3 py-1.5 font-mono text-sm font-semibold text-ink">
                   {rewards?.referralCode || 'NEXA500'}
                 </code>
@@ -106,7 +106,7 @@ export default function AccountRewardsPage() {
         )}
       </div>
 
-      <div className="rounded-2xl border border-hairline bg-surface p-6">
+      <div className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <Gift className="h-4 w-4 text-bronze" />
           <h2 className="font-display text-2xl text-ink">Check Gift Card Balance</h2>
@@ -116,12 +116,12 @@ export default function AccountRewardsPage() {
             value={gcCode}
             onChange={(e) => setGcCode(e.target.value.toUpperCase())}
             placeholder="e.g. NEXAGIFT500"
-            className="h-10 flex-1 rounded-xl border border-hairline bg-canvas px-3.5 font-mono text-xs text-ink uppercase focus:border-ink focus:outline-none"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-hairline bg-canvas px-3.5 font-mono text-base text-ink uppercase focus:border-ink focus:outline-none sm:text-xs"
           />
           <button
             type="submit"
             disabled={checkingGc}
-            className="rounded-xl bg-ink px-5 text-xs font-medium text-canvas hover:opacity-90 disabled:opacity-50"
+            className="h-10 w-full rounded-xl bg-ink px-5 text-xs font-medium text-canvas hover:opacity-90 disabled:opacity-50 sm:w-auto"
           >
             {checkingGc ? 'Checking…' : 'Check Balance'}
           </button>

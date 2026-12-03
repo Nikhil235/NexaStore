@@ -44,23 +44,23 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
           )}
         </Link>
 
-        <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute top-2 right-11 left-2 flex flex-wrap gap-1 sm:top-3 sm:right-12 sm:left-3 sm:gap-1.5">
           {product.isNewArrival ? (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-canvas/90 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-ink uppercase backdrop-blur-xs">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-canvas/90 px-2 py-0.5 font-mono text-[9px] font-medium tracking-wider text-ink uppercase backdrop-blur-xs sm:px-2.5 sm:text-[10px]">
               New
             </span>
           ) : product.isBestSeller ? (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-canvas/90 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-ink uppercase backdrop-blur-xs">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-canvas/90 px-2 py-0.5 font-mono text-[9px] font-medium tracking-wider text-ink uppercase backdrop-blur-xs sm:px-2.5 sm:text-[10px]">
               Best Seller
             </span>
           ) : null}
           {hasDiscount && (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-bronze px-2.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-white">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-bronze px-2 py-0.5 font-mono text-[9px] font-medium tabular-nums text-white sm:px-2.5 sm:text-[10px]">
               {discountRupees >= 500 ? `Save ${formatINR(discountRupees)}` : `-${discountPct}%`}
             </span>
           )}
           {(product.totalStock <= 0 || variantOut) && (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-ink/85 px-2.5 py-0.5 font-mono text-[10px] text-canvas uppercase">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-ink/85 px-2 py-0.5 font-mono text-[9px] text-canvas uppercase sm:px-2.5 sm:text-[10px]">
               Sold Out
             </span>
           )}
@@ -70,7 +70,7 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
           type="button"
           onClick={() => void toggleWishlist(product.id)}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-          className="absolute top-3 right-3 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-canvas/90 text-ink shadow-xs backdrop-blur-xs transition-transform duration-150 ease-[var(--ease-out)] hover:scale-105 active:scale-[0.97]"
+          className="absolute top-2 right-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-canvas/90 text-ink shadow-xs backdrop-blur-xs transition-transform duration-150 ease-[var(--ease-out)] hover:scale-105 active:scale-[0.97] sm:top-3 sm:right-3"
         >
           <Heart
             className={`h-3.5 w-3.5 ${wishlisted ? 'fill-bronze text-bronze' : 'text-ink'}`}
@@ -81,7 +81,7 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
           <button
             type="button"
             onClick={() => void addToCart(activeVariant.id, 1, true)}
-            className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink/95 px-3 py-1.5 text-[11px] font-medium text-canvas opacity-100 shadow-sm transition-[transform,opacity,background-color] duration-200 ease-[var(--ease-out)] hover:bg-ink focus-visible:translate-y-0 focus-visible:opacity-100 active:scale-[0.97] sm:translate-y-2 sm:px-3.5 sm:py-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+            className="absolute right-2 bottom-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-ink/95 px-2.5 py-1.5 text-[10px] font-medium text-canvas opacity-100 shadow-sm transition-[transform,opacity,background-color] duration-200 ease-[var(--ease-out)] hover:bg-ink focus-visible:translate-y-0 focus-visible:opacity-100 active:scale-[0.97] sm:right-3 sm:bottom-3 sm:translate-y-2 sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-[11px] sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
           >
             <Plus className="h-3.5 w-3.5" />
             Quick Add
@@ -116,8 +116,8 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
           )}
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 sm:mt-2.5">
-          <div className="flex min-w-0 items-baseline gap-1.5 sm:gap-2">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:mt-2.5">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-2">
             <span className="font-mono text-xs font-semibold tabular-nums text-ink sm:text-sm">
               {formatINR(activePrice)}
             </span>

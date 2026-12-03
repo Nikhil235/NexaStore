@@ -140,12 +140,12 @@ function OrderTrackContent() {
   )
 
   return (
-    <section className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-14 lg:px-8">
       <div className="text-center">
         <p className="font-mono text-[11px] tracking-[0.2em] text-bronze uppercase">
           Pan-India Dispatch Tracker
         </p>
-        <h1 className="mt-2 font-display text-4xl text-ink sm:text-5xl">Track Your Order</h1>
+        <h1 className="mt-2 font-display text-3xl text-ink sm:text-5xl">Track Your Order</h1>
         <p className="mt-2 text-xs text-muted">
           Enter the order number from your confirmation receipt (e.g.{' '}
           <span className="font-mono text-ink">NX-YYYY-XXXXXX</span>) and checkout email address to
@@ -155,7 +155,7 @@ function OrderTrackContent() {
 
       <form
         onSubmit={handleTrack}
-        className="mt-8 grid grid-cols-1 gap-3 rounded-2xl border border-hairline bg-surface p-6 sm:grid-cols-12"
+        className="mt-6 grid grid-cols-1 gap-3 rounded-2xl border border-hairline bg-surface p-4 sm:mt-8 sm:grid-cols-12 sm:p-6"
       >
         <input
           required
@@ -215,11 +215,11 @@ function OrderTrackContent() {
           </div>
 
           {isFulfillmentPipeline ? (
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-1 sm:gap-2">
               {STAGES.map((stage, idx) => {
                 const reached = idx <= stageIndex
                 return (
-                  <div key={stage} className="text-center">
+                  <div key={stage} className="min-w-0 text-center">
                     <div
                       className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full border ${
                         reached
@@ -235,7 +235,9 @@ function OrderTrackContent() {
                         <Package className="h-4 w-4" />
                       )}
                     </div>
-                    <p className="mt-2 font-mono text-[10px] uppercase text-ink">{stage}</p>
+                    <p className="mt-2 truncate font-mono text-[9px] uppercase text-ink sm:text-[10px]">
+                      {stage}
+                    </p>
                   </div>
                 )
               })}

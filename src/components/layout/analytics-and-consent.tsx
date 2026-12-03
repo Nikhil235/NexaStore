@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import Script from 'next/script'
 import Link from 'next/link'
 import { ShieldCheck, X } from 'lucide-react'
@@ -17,8 +18,10 @@ export function AnalyticsAndConsent({
   gaId?: string
   metaPixelId?: string
 }) {
+  const pathname = usePathname()
   const [choice, setChoice] = useState<'accepted' | 'essential_only' | null>('essential_only')
   const [bannerVisible, setBannerVisible] = useState(false)
+  const isPdp = Boolean(pathname?.startsWith('/products/') && pathname !== '/products')
 
   useEffect(() => {
     captureAttributionFromWindow()
@@ -59,7 +62,9 @@ export function AnalyticsAndConsent({
         <div
           role="region"
           aria-label="Privacy and cookie preferences"
-          className="no-print fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-2xl rounded-2xl border border-hairline bg-surface/95 p-4 shadow-xl backdrop-blur-md sm:flex sm:items-center sm:justify-between sm:gap-4"
+          className={`no-print fixed right-3 left-3 z-40 mx-auto max-w-2xl rounded-2xl border border-hairline bg-surface/95 p-4 shadow-xl backdrop-blur-md sm:right-4 sm:left-4 sm:flex sm:items-center sm:justify-between sm:gap-4 ${
+            isPdp ? 'bottom-20 lg:bottom-4' : 'bottom-4'
+          }`}
         >
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-bronze" />
@@ -72,7 +77,7 @@ export function AnalyticsAndConsent({
               .
             </div>
           </div>
-          <div className="mt-3 flex shrink-0 items-center gap-2 sm:mt-0">
+          <div className="mt-3 flex shrink-0 flex-wrap items-center gap-2 sm:mt-0">
             <button
               type="button"
               onClick={() => handleChoose('essential_only')}

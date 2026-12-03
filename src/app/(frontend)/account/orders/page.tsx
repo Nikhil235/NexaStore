@@ -86,7 +86,7 @@ export default function AccountOrdersPage() {
                   · Invoice {order.invoiceNumber}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-end">
                 <span className="font-mono text-base font-semibold text-ink">
                   {formatINR(order.grandTotal)}
                 </span>

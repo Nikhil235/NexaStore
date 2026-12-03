@@ -699,8 +699,8 @@ function CheckoutContent() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mb-8 space-y-5 border-b border-hairline pb-6">
+    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <div className="mb-6 space-y-4 border-b border-hairline pb-5 sm:mb-8 sm:space-y-5 sm:pb-6">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase">
           <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-canvas">
@@ -728,7 +728,7 @@ function CheckoutContent() {
             <p className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
               Express Checkout
             </p>
-            <h1 className="mt-1 font-display text-4xl text-ink sm:text-5xl">Checkout</h1>
+            <h1 className="mt-1 font-display text-3xl text-ink sm:text-5xl">Checkout</h1>
           </div>
           {!user && (
             <p className="text-xs text-muted">
@@ -861,7 +861,7 @@ function CheckoutContent() {
         <div className="space-y-8 lg:col-span-7">
           {/* Saved Addresses Quick Picker */}
           {user && user.addresses.length > 0 && (
-            <div className="rounded-2xl border border-hairline bg-surface p-6">
+            <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
               <p className="font-mono text-[11px] tracking-[0.16em] text-muted uppercase">
                 Saved Delivery Addresses
               </p>
@@ -888,7 +888,7 @@ function CheckoutContent() {
           )}
 
           {/* Contact & B2B GSTIN */}
-          <div className="rounded-2xl border border-hairline bg-surface p-6">
+          <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
             <h2 className="font-display text-2xl text-ink">1. Contact & GST Invoice Details</h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -944,7 +944,7 @@ function CheckoutContent() {
           </div>
 
           {/* Shipping Address (Pincode-First for Instant Autofill) */}
-          <div className="rounded-2xl border border-hairline bg-surface p-6">
+          <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
             <h2 className="font-display text-2xl text-ink">2. Indian Delivery Address</h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -1115,13 +1115,13 @@ function CheckoutContent() {
           </div>
 
           {/* Shipping Method */}
-          <div className="rounded-2xl border border-hairline bg-surface p-6">
+          <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
             <h2 className="font-display text-2xl text-ink">3. Dispatch & Courier</h2>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setShippingMethod('standard')}
-                className={`flex items-start justify-between rounded-xl border p-4 text-left transition ${
+                className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-left transition ${
                   shippingMethod === 'standard'
                     ? 'border-ink bg-stone-soft'
                     : 'border-hairline hover:border-ink/40'
@@ -1129,7 +1129,7 @@ function CheckoutContent() {
               >
                 <div>
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                    <Truck className="h-3.5 w-3.5 text-bronze" />
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-bronze" />
                     Standard Insured (Delhivery)
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
@@ -1138,7 +1138,7 @@ function CheckoutContent() {
                       : 'Calculating delivery window…'}
                   </p>
                 </div>
-                <span className="font-mono text-xs font-semibold text-ink">
+                <span className="shrink-0 font-mono text-xs font-semibold text-ink">
                   {quote && quote.freeShippingRemaining <= 0
                     ? 'FREE'
                     : shippingConfig
@@ -1150,7 +1150,7 @@ function CheckoutContent() {
               <button
                 type="button"
                 onClick={() => setShippingMethod('express')}
-                className={`flex items-start justify-between rounded-xl border p-4 text-left transition ${
+                className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-left transition ${
                   shippingMethod === 'express'
                     ? 'border-ink bg-stone-soft'
                     : 'border-hairline hover:border-ink/40'
@@ -1158,14 +1158,14 @@ function CheckoutContent() {
               >
                 <div>
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                    <Truck className="h-3.5 w-3.5 text-bronze" />
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-bronze" />
                     Express Air (BlueDart)
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
                     {shippingConfig ? `${shippingConfig.expressEtaDays} priority air` : 'Priority air dispatch'}
                   </p>
                 </div>
-                <span className="font-mono text-xs font-semibold text-ink">
+                <span className="shrink-0 font-mono text-xs font-semibold text-ink">
                   {shippingConfig ? formatINR(shippingConfig.expressShippingFee) : '—'}
                 </span>
               </button>
@@ -1173,8 +1173,8 @@ function CheckoutContent() {
           </div>
 
           {/* Payment Method */}
-          <div className="rounded-2xl border border-hairline bg-surface p-6">
-            <div className="flex items-center justify-between">
+          <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-2xl text-ink">4. Payment Method</h2>
               <span className="inline-flex items-center gap-1 font-mono text-[10px] text-sage uppercase">
                 <Lock className="h-3 w-3" /> Tokenized · Zero Card Storage
@@ -1268,14 +1268,14 @@ function CheckoutContent() {
                   </button>
                 </div>
                 {codOtpToken && (
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     <input
                       maxLength={6}
                       inputMode="numeric"
                       value={codOtpCode}
                       onChange={(e) => setCodOtpCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit OTP"
-                      className="h-9 w-40 rounded-lg border border-hairline bg-surface px-3 font-mono text-xs text-ink"
+                      className="h-10 w-full rounded-lg border border-hairline bg-surface px-3 font-mono text-base text-ink sm:h-9 sm:w-40 sm:text-xs"
                     />
                     <span className="text-[11px] text-sage">
                       {codOtpCode.length === 6 ? 'Ready to verify on submit' : 'Awaiting 6 digits'}
@@ -1289,7 +1289,7 @@ function CheckoutContent() {
 
         {/* Order Summary & GST Breakdown */}
         <aside className="lg:col-span-5">
-          <div className="sticky top-24 rounded-2xl border border-hairline bg-surface p-6">
+          <div className="rounded-2xl border border-hairline bg-surface p-4 sm:p-6 lg:sticky lg:top-24">
             <h2 className="font-display text-2xl text-ink">Order & GST Summary</h2>
 
             <ul className="mt-4 divide-y divide-hairline">
@@ -1312,7 +1312,7 @@ function CheckoutContent() {
                       {item.variantTitle} × {item.quantity}
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-medium text-ink">
+                  <span className="shrink-0 font-mono text-xs font-medium text-ink">
                     {formatINR(item.unitPrice * item.quantity)}
                   </span>
                 </li>
@@ -1344,7 +1344,7 @@ function CheckoutContent() {
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                       placeholder="Enter promo code"
                       aria-label="Promo code"
-                      className="h-10 flex-1 rounded-lg border border-hairline bg-canvas px-3 font-mono text-base uppercase sm:h-9 sm:text-xs"
+                      className="h-10 min-w-0 flex-1 rounded-lg border border-hairline bg-canvas px-3 font-mono text-base uppercase sm:h-9 sm:text-xs"
                     />
                     <button
                       type="button"
@@ -1353,7 +1353,7 @@ function CheckoutContent() {
                         const ok = await applyCoupon(couponInput.trim())
                         if (ok) setCouponInput('')
                       }}
-                      className="rounded-lg border border-ink px-3.5 text-xs font-medium text-ink hover:bg-ink hover:text-canvas"
+                      className="shrink-0 rounded-lg border border-ink px-3.5 text-xs font-medium text-ink hover:bg-ink hover:text-canvas"
                     >
                       Apply
                     </button>
@@ -1413,7 +1413,7 @@ function CheckoutContent() {
                       onChange={(e) => setGiftCardInput(e.target.value.toUpperCase())}
                       placeholder="Gift card code (optional)"
                       aria-label="Gift card code"
-                      className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs uppercase"
+                      className="h-10 min-w-0 flex-1 rounded-lg border border-hairline bg-canvas px-3 font-mono text-base uppercase sm:h-9 sm:text-xs"
                     />
                     <button
                       type="button"
@@ -1442,7 +1442,7 @@ function CheckoutContent() {
                           setCheckingGiftCard(false)
                         }
                       }}
-                      className="rounded-lg border border-hairline bg-canvas px-3 text-xs font-medium text-ink hover:border-ink"
+                      className="shrink-0 rounded-lg border border-hairline bg-canvas px-3 text-xs font-medium text-ink hover:border-ink"
                     >
                       {checkingGiftCard ? '…' : 'Redeem'}
                     </button>
@@ -1560,7 +1560,7 @@ function CheckoutContent() {
           aria-modal="true"
           aria-label="NexaPay Interactive Test Gateway"
         >
-          <div className="w-full max-w-md rounded-3xl border border-hairline bg-surface p-7 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-hairline bg-surface p-5 shadow-2xl sm:rounded-3xl sm:p-7">
             <div className="flex items-center justify-between border-b border-hairline pb-4">
               <div>
                 <p className="font-mono text-[10px] tracking-[0.18em] text-bronze uppercase">
