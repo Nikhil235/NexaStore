@@ -8,7 +8,7 @@ import {
 import { CatalogExplorer } from '@/components/storefront/catalog-explorer'
 
 export const metadata: Metadata = {
-  title: 'Catalog — All Objects',
+  title: 'Catalog — All Products',
   description:
     'Explore studio audio, CNC keyboards, titanium wearables, 140W GaN chargers, and minimalist everyday carry in India.',
 }
