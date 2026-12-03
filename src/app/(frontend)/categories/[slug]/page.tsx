@@ -52,7 +52,7 @@ export default async function CategoryPage({
         <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl lg:text-5xl">{category.name}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">{category.description}</p>
       </div>
-      <Suspense fallback={<div className="py-12 text-xs text-muted">Loading objects…</div>}>
+      <Suspense fallback={<div className="py-12 text-xs text-muted">Loading products…</div>}>
         <CatalogExplorer
           initialProducts={categoryProducts}
           categories={categories}

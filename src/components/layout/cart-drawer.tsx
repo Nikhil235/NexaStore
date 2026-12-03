@@ -118,45 +118,56 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
           </button>
         </div>
 
-        {items.length > 0 && (
-          <div className="border-b border-hairline bg-stone-soft/70 px-4 py-3 sm:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink">
-              <div className="flex items-center gap-2">
-                <Truck className="h-3.5 w-3.5 shrink-0 text-bronze" />
-                {remaining <= 0 ? (
-                  !quote?.couponCode ? (
-                    <span>
-                      Free insured shipping unlocked!{' '}
-                      <strong className="font-medium text-bronze">Unlock 10% off with NEXA10</strong>
-                    </span>
+        {items.length > 0 && (() => {
+          const primaryOffer = offers[0]
+          return (
+            <div className="border-b border-hairline bg-stone-soft/70 px-4 py-3 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink">
+                <div className="flex items-center gap-2">
+                  <Truck className="h-3.5 w-3.5 shrink-0 text-bronze" />
+                  {remaining <= 0 ? (
+                    !quote?.couponCode && primaryOffer ? (
+                      <span>
+                        Free insured shipping unlocked.{' '}
+                        <strong className="font-medium text-bronze">
+                          Use code {primaryOffer.code} (
+                          {primaryOffer.type === 'percentage'
+                            ? `${primaryOffer.value}% off`
+                            : `${formatINR(primaryOffer.value)} off`}
+                          )
+                        </strong>
+                      </span>
+                    ) : quote?.couponCode ? (
+                      <span>Free insured delivery + {quote.couponCode} applied.</span>
+                    ) : (
+                      <span>Free insured shipping unlocked across India.</span>
+                    )
                   ) : (
-                    <span>Free insured delivery + {quote.couponCode} applied.</span>
-                  )
-                ) : (
-                  <span>
-                    Add <strong className="font-mono tabular-nums">{formatINR(remaining)}</strong> more for free
-                    insured shipping.
-                  </span>
+                    <span>
+                      Add <strong className="font-mono tabular-nums">{formatINR(remaining)}</strong> more for free
+                      insured shipping.
+                    </span>
+                  )}
+                </div>
+                {remaining <= 0 && !quote?.couponCode && primaryOffer && (
+                  <button
+                    type="button"
+                    onClick={() => void applyCoupon(primaryOffer.code)}
+                    className="shrink-0 rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-medium text-canvas hover:opacity-90"
+                  >
+                    Apply {primaryOffer.code}
+                  </button>
                 )}
               </div>
-              {remaining <= 0 && !quote?.couponCode && (
-                <button
-                  type="button"
-                  onClick={() => void applyCoupon('NEXA10')}
-                  className="shrink-0 rounded-full bg-ink px-2.5 py-1 font-mono text-[10px] font-medium text-canvas hover:opacity-90"
-                >
-                  Apply NEXA10
-                </button>
-              )}
+              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-hairline">
+                <div
+                  className="h-full w-full origin-left rounded-full bg-bronze transition-transform duration-200 ease-[var(--ease-out)]"
+                  style={{ transform: `scaleX(${progressPct / 100})` }}
+                />
+              </div>
             </div>
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-hairline">
-              <div
-                className="h-full w-full origin-left rounded-full bg-bronze transition-transform duration-200 ease-[var(--ease-out)]"
-                style={{ transform: `scaleX(${progressPct / 100})` }}
-              />
-            </div>
-          </div>
-        )}
+          )
+        })()}
 
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {items.length === 0 ? (
@@ -166,7 +177,7 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
               </div>
               <p className="mt-4 font-display text-2xl text-ink">Your bag is empty</p>
               <p className="mt-1 max-w-xs text-xs text-muted">
-                Explore studio-grade headphones, CNC keyboards, titanium wearables, and GaN power.
+                Browse headphones, keyboards, chargers, and desk accessories.
               </p>
               <Link
                 href="/products"
@@ -223,7 +234,7 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
                         <button
                           type="button"
                           onClick={() => void updateCartItem(item.id, item.quantity - 1)}
-                          className="px-2.5 py-1 text-muted hover:text-ink"
+                          className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="h-3 w-3" />
@@ -235,7 +246,7 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
                           type="button"
                           disabled={item.quantity >= item.availableStock}
                           onClick={() => void updateCartItem(item.id, item.quantity + 1)}
-                          className="px-2.5 py-1 text-muted hover:text-ink disabled:opacity-40"
+                          className="flex h-9 w-9 items-center justify-center text-muted hover:text-ink disabled:opacity-40"
                           aria-label="Increase quantity"
                         >
                           <Plus className="h-3 w-3" />

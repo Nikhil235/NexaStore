@@ -126,7 +126,7 @@ function CheckoutContent() {
   const [retryGuestEmailRequired, setRetryGuestEmailRequired] = useState(false)
   const [retryGuestEmailInput, setRetryGuestEmailInput] = useState('')
   const [retryLookupLoading, setRetryLookupLoading] = useState(false)
-  const [upiVpa, setUpiVpa] = useState('aarav@okhdfcbank')
+  const [upiVpa, setUpiVpa] = useState('name@upi')
   const [confirmingPayment, setConfirmingPayment] = useState(false)
 
   const loadOrderForRetry = async (targetOrderNumber: string, lookupEmail?: string) => {
@@ -687,12 +687,12 @@ function CheckoutContent() {
     return (
       <section className="mx-auto max-w-2xl px-4 py-20 text-center">
         <h1 className="font-display text-4xl text-ink">Your bag is empty</h1>
-        <p className="mt-2 text-xs text-muted">Add studio objects before proceeding to checkout.</p>
+        <p className="mt-2 text-xs text-muted">Add products to your bag before checking out.</p>
         <Link
           href="/products"
           className="mt-6 inline-block rounded-full bg-ink px-6 py-3 text-xs font-medium text-canvas"
         >
-          Browse Catalog
+          Browse Products
         </Link>
       </section>
     )
@@ -700,35 +700,13 @@ function CheckoutContent() {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      <div className="mb-6 space-y-4 border-b border-hairline pb-5 sm:mb-8 sm:space-y-5 sm:pb-6">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-canvas">
-              1
-            </span>
-            Delivery
-          </span>
-          <span className="text-muted">→</span>
-          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[10px] text-canvas">
-              2
-            </span>
-            Payment
-          </span>
-          <span className="text-muted">→</span>
-          <span className="inline-flex items-center gap-1.5 text-muted">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-hairline text-[10px]">
-              3
-            </span>
-            Confirmation
-          </span>
-        </div>
+      <div className="mb-6 border-b border-hairline pb-5 sm:mb-8 sm:pb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-              Express Checkout
+            <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+              Checkout
             </p>
-            <h1 className="mt-1 font-display text-3xl text-ink sm:text-5xl">Checkout</h1>
+            <h1 className="mt-1 font-display text-3xl text-ink sm:text-5xl">Shipping &amp; Payment</h1>
           </div>
           {!user && (
             <p className="text-xs text-muted">
@@ -911,7 +889,7 @@ function CheckoutContent() {
                   autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98801 55432"
+                  placeholder="+91 98765 43210"
                   className="mt-1.5 w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 font-mono text-base text-ink focus:border-ink focus:outline-none sm:text-sm"
                 />
               </div>
@@ -1545,7 +1523,7 @@ function CheckoutContent() {
                     : `Pay ${formatINR(checkoutTotals.netPayable)} Securely`}
             </button>
             <p className="mt-3 text-center text-[11px] text-muted">
-              Razorpay 256-Bit Encrypted · 14-Day Doorstep Returns · Instant GST Tax Invoice
+              Encrypted Checkout · 14-Day Returns · Instant GST Tax Invoice
             </p>
           </div>
         </aside>
@@ -1576,7 +1554,7 @@ function CheckoutContent() {
             <div className="mt-4 space-y-3 text-xs text-muted">
               <p>
                 Order <strong className="font-mono text-ink">{pendingOrder.orderNumber}</strong> has
-                reserved studio stock for 15 minutes. Intent:{' '}
+                reserved stock for 15 minutes. Intent:{' '}
                 <span className="font-mono">{pendingOrder.providerPaymentIntentId}</span>
               </p>
 

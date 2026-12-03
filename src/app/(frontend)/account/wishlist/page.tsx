@@ -31,7 +31,7 @@ export default function AccountWishlistPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl text-ink">Saved Wishlist</h1>
-        <p className="mt-1 text-xs text-muted">Move saved objects directly into your shopping bag.</p>
+        <p className="mt-1 text-xs text-muted">Move saved items directly into your shopping bag.</p>
       </div>
 
       {loading ? (
@@ -44,7 +44,7 @@ export default function AccountWishlistPage() {
             href="/products"
             className="mt-4 inline-block rounded-full bg-ink px-5 py-2 text-xs font-medium text-canvas"
           >
-            Discover Objects
+            Browse Products
           </Link>
         </div>
       ) : (

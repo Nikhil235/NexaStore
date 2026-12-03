@@ -238,7 +238,7 @@ export function CatalogExplorer({
       )}
 
       <div>
-        <p className="font-mono text-[11px] tracking-[0.16em] text-muted uppercase">Studio Brand</p>
+        <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">Brand</p>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {brands.map((b) => (
             <button
@@ -397,7 +397,7 @@ export function CatalogExplorer({
               Filters
             </button>
             <p className="font-mono text-xs text-muted">
-              {loading ? 'Updating catalog…' : `${total} object${total === 1 ? '' : 's'}`}
+              {loading ? 'Updating catalog…' : `${total} product${total === 1 ? '' : 's'}`}
             </p>
           </div>
 
@@ -468,7 +468,7 @@ export function CatalogExplorer({
                   onClick={() => setMobileFiltersOpen(false)}
                   className="flex-1 rounded-full bg-ink px-5 py-2.5 text-xs font-medium text-canvas"
                 >
-                  Show {total} Object{total === 1 ? '' : 's'}
+                  Show {total} Product{total === 1 ? '' : 's'}
                 </button>
               </div>
             </div>
@@ -595,9 +595,9 @@ export function CatalogExplorer({
 
         {products.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-hairline bg-surface/60 px-6 py-16 text-center">
-            <p className="font-display text-3xl text-ink">No matching objects</p>
+            <p className="font-display text-3xl text-ink">No matching products</p>
             <p className="mt-2 text-xs text-muted">
-              Adjust your price range, studio filter, or search term to explore the full collection.
+              Adjust your price range, brand filter, or search term to see available products.
             </p>
             <button
               type="button"

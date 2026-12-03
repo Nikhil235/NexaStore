@@ -43,10 +43,9 @@ describe('Mobile & multi-device responsive contracts', () => {
     expect(consent).toContain('flex-wrap items-center gap-2')
   })
 
-  it('renders mobile stacked cards for PDP comparison/specs and GST invoice items plus safe-area padding', () => {
+  it('renders responsive grids/stacked specs on PDP and mobile stacked GST invoice items plus safe-area padding', () => {
     const pdp = readSrc('src/components/storefront/product-detail-client.tsx')
-    expect(pdp).toContain('space-y-3 sm:hidden')
-    expect(pdp).toContain('hidden overflow-x-auto sm:block')
+    expect(pdp).toContain('grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4')
     expect(pdp).toContain('env(safe-area-inset-bottom)')
     expect(pdp).toContain('grid-cols-1 gap-1 px-4 py-3 text-xs sm:grid-cols-3')
 

@@ -216,7 +216,7 @@ function OrderConfirmationContent({ orderNumber }: { orderNumber: string }) {
               <p className="mt-2 max-w-xl text-xs text-muted">
                 {failed
                   ? 'Your previous payment attempt did not complete and reserved inventory was released safely. Click below to retry payment without duplicating your order.'
-                  : `Your GST Tax Invoice is ready below. Our ${storeSettings?.warehouseCity || 'studio'} fulfillment desk will dispatch your insured parcel with courier tracking.`}
+                  : `Your GST Tax Invoice is ready below. Our ${storeSettings?.warehouseCity || 'Bengaluru'} fulfillment team will dispatch your insured parcel with courier tracking.`}
               </p>
             </div>
           </div>

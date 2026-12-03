@@ -79,27 +79,32 @@ export default function AccountRewardsPage() {
             <div className="rounded-2xl border border-hairline bg-canvas p-5">
               <div className="flex items-center gap-2 text-xs text-muted">
                 <Share2 className="h-4 w-4 text-bronze" />
-                Invite Friends · Give ₹500, Get ₹500
+                Referral Credit
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <code className="rounded-lg border border-hairline bg-surface px-3 py-1.5 font-mono text-sm font-semibold text-ink">
-                  {rewards?.referralCode || 'NEXA500'}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!rewards?.referralCode) return
-                    void navigator.clipboard.writeText(rewards.referralCode)
-                    toast.success('Referral code copied!')
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full border border-hairline px-3 py-1.5 text-xs text-ink hover:border-ink"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy
-                </button>
+                {rewards?.referralCode ? (
+                  <>
+                    <code className="rounded-lg border border-hairline bg-surface px-3 py-1.5 font-mono text-sm font-semibold text-ink">
+                      {rewards.referralCode}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(rewards.referralCode)
+                        toast.success('Referral code copied!')
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-hairline px-3 py-1.5 text-xs text-ink hover:border-ink"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      Copy
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-xs text-muted">Referral code generated after your first delivered order.</span>
+                )}
               </div>
               <p className="mt-2 text-[11px] text-muted">
-                Friends referred: <strong className="text-ink">{rewards?.referredFriendsCount ?? 0}</strong>
+                Eligible friends get ₹500 off their first qualifying order; you earn ₹500 store credit once delivered. Friends referred: <strong className="text-ink">{rewards?.referredFriendsCount ?? 0}</strong>
               </p>
             </div>
           </div>

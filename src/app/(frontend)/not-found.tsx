@@ -9,14 +9,14 @@ export default function NotFound() {
         This page could not be located.
       </h1>
       <p className="mt-4 max-w-md text-sm leading-relaxed text-muted">
-        The object or editorial collection you are looking for may have moved or sold out.
+        The product or page you are looking for may have moved or been discontinued.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
         <Link
           href="/products"
           className="inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-canvas transition hover:opacity-90"
         >
-          Browse Catalog
+          Shop All Products
           <ArrowRight className="h-4 w-4" />
         </Link>
         <Link

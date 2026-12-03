@@ -71,7 +71,7 @@ export function SiteHeader({ announcement, storeName, categories }: SiteHeaderPr
 
   if (pathname === '/checkout') {
     return (
-      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-canvas/95 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-canvas">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-baseline gap-2">
             <span className="font-display text-xl tracking-tight text-ink sm:text-[28px]">
@@ -83,7 +83,7 @@ export function SiteHeader({ announcement, storeName, categories }: SiteHeaderPr
           </Link>
           <div className="hidden items-center gap-2 font-mono text-[11px] text-sage sm:inline-flex">
             <Lock className="h-3.5 w-3.5" />
-            <span>100% Secure Razorpay Encrypted Checkout</span>
+            <span>Encrypted Checkout · No Card Data Stored</span>
           </div>
           <Link
             href="/cart"
@@ -104,7 +104,7 @@ export function SiteHeader({ announcement, storeName, categories }: SiteHeaderPr
           {announcement}
         </div>
       )}
-      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-canvas/90 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-40 border-b border-hairline bg-canvas">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <button
@@ -134,7 +134,7 @@ export function SiteHeader({ announcement, storeName, categories }: SiteHeaderPr
                 pathname === '/products' ? 'font-medium text-ink' : 'text-muted hover:text-ink'
               }`}
             >
-              All Objects
+              Shop All
             </Link>
             {categories.slice(0, 5).map((cat) => (
               <Link
@@ -243,7 +243,7 @@ export function SiteHeader({ announcement, storeName, categories }: SiteHeaderPr
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-medium text-ink hover:bg-stone-soft"
                 >
-                  All Objects
+                  Shop All
                 </Link>
                 {categories.map((cat) => (
                   <Link
@@ -268,21 +268,21 @@ export function SiteHeader({ announcement, storeName, categories }: SiteHeaderPr
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-stone-soft hover:text-ink"
                 >
-                  About & Craft
+                  About
                 </Link>
                 <Link
                   href="/contact"
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-stone-soft hover:text-ink"
                 >
-                  Contact Concierge
+                  Support
                 </Link>
                 <Link
                   href="/faq"
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm text-muted hover:bg-stone-soft hover:text-ink"
                 >
-                  FAQs & GST Help
+                  FAQ
                 </Link>
                 <div className="my-2 border-t border-hairline" />
                 <Link

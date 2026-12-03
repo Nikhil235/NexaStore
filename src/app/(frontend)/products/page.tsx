@@ -23,13 +23,13 @@ export default async function ProductsPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <div className="mb-6 border-b border-hairline pb-5 sm:mb-10 sm:pb-8">
-        <p className="font-mono text-[11px] tracking-[0.2em] text-muted uppercase">
-          NexaStore Catalog
+        <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+          Catalog
         </p>
-        <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl lg:text-5xl">All Curated Objects</h1>
+        <h1 className="mt-2 font-display text-3xl text-ink sm:text-4xl lg:text-5xl">All Products</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">
-          Every price includes Indian GST. Filter by studio brand, finish, INR budget, rating, or
-          Cash on Delivery eligibility.
+          Every price includes Indian GST. Filter by brand, finish, INR budget, rating, or Cash on
+          Delivery eligibility.
         </p>
       </div>
 

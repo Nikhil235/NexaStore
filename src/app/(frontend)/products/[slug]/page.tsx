@@ -149,10 +149,10 @@ export default async function ProductDetailPage({
 
       {related.length > 0 && (
         <section className="mt-14 border-t border-hairline pt-10 sm:mt-24 sm:pt-14">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
-            Complementary Pieces
+          <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+            Related
           </p>
-          <h2 className="mt-1 font-display text-3xl text-ink">You May Also Appreciate</h2>
+          <h2 className="mt-1 font-display text-3xl text-ink">You may also need</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 max-[359px]:grid-cols-1 sm:mt-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard key={p.id} product={toProductCardItem(p)} />

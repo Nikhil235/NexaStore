@@ -14,17 +14,17 @@ export default async function ContactPage() {
     <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="space-y-4 lg:col-span-5">
-          <p className="font-mono text-[11px] tracking-[0.2em] text-bronze uppercase">
-            Studio Concierge
+          <p className="font-mono text-[11px] tracking-[0.12em] text-bronze uppercase">
+            Customer Support
           </p>
           <h1 className="font-display text-3xl text-ink sm:text-5xl">Get in Touch</h1>
           <p className="text-sm leading-relaxed text-muted">
-            Questions on B2B GST bulk orders, custom acoustics, warranty service, or pan-India
-            delivery? Write to our {settings.warehouseCity} engineering & care desk.
+            Questions about an order, a B2B GST invoice, product compatibility, or a warranty
+            claim? Contact our {settings.warehouseCity} support team. Replies within 1 business day.
           </p>
           <div className="space-y-2 border-t border-hairline pt-5 font-mono text-xs text-muted">
             <p className="text-ink">{settings.supportEmail}</p>
-            <p>{settings.supportPhone}</p>
+            <p>{settings.supportPhone} · Mon–Sat, 10 AM–6 PM IST</p>
             <p className="pt-2">{settings.warehouseAddress}</p>
             <p>GSTIN: {settings.storeGstin}</p>
           </div>

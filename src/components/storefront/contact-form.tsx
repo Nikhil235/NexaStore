@@ -31,7 +31,7 @@ export function ContactForm() {
         return
       }
       setConfirmationMsg(
-        String(json.data?.message || 'Thank you for reaching out. Our concierge desk will respond soon.'),
+        String(json.data?.message || 'Thank you for reaching out. Our support team will respond within 1 business day.'),
       )
       toast.success(json.data.message)
     } finally {
@@ -99,7 +99,7 @@ export function ContactForm() {
         required
         minLength={10}
         rows={5}
-        placeholder="How can our concierge team help? *"
+        placeholder="How can our support team help? *"
         value={form.message}
         onChange={(e) => setForm({ ...form, message: e.target.value })}
         className="w-full rounded-xl border border-hairline bg-canvas p-4 text-xs"

@@ -142,14 +142,15 @@ function OrderTrackContent() {
   return (
     <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-14 lg:px-8">
       <div className="text-center">
-        <p className="font-mono text-[11px] tracking-[0.2em] text-bronze uppercase">
-          Pan-India Dispatch Tracker
+        <p className="font-mono text-[11px] tracking-[0.12em] text-bronze uppercase">
+          Order Status
         </p>
         <h1 className="mt-2 font-display text-3xl text-ink sm:text-5xl">Track Your Order</h1>
         <p className="mt-2 text-xs text-muted">
           Enter the order number from your confirmation receipt (e.g.{' '}
           <span className="font-mono text-ink">NX-YYYY-XXXXXX</span>) and checkout email address to
-          view live shipment updates.
+          view live shipment updates. Need help? Email{' '}
+          <span className="font-mono text-ink">concierge@nexastore.in</span>.
         </p>
       </div>
 

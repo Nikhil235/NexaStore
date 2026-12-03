@@ -95,7 +95,7 @@ export default function AccountAddressesPage() {
           />
           <input
             required
-            placeholder="Phone (+91 98801 55432)"
+            placeholder="Phone (+91 98765 43210)"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
             className="rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 font-mono text-xs"

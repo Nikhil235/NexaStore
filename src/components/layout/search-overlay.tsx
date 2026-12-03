@@ -25,6 +25,7 @@ export function SearchOverlay() {
   const { searchOpen, setSearchOpen } = useStorefront()
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
+  const [hasFetched, setHasFetched] = useState(false)
   const [results, setResults] = useState<SearchResultPayload>({ products: [], categories: [] })
   const inputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
@@ -61,6 +62,7 @@ export function SearchOverlay() {
       } catch {
         // Aborted or transient
       } finally {
+        setHasFetched(true)
         setLoading(false)
       }
     }, 180)
@@ -135,11 +137,15 @@ export function SearchOverlay() {
             </div>
           )}
 
-          <p className="mb-3 font-mono text-[10px] tracking-[0.18em] text-muted uppercase">
-            {loading ? 'Searching catalog…' : query ? 'Matching Objects' : 'Popular Objects'}
+          <p className="mb-3 font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+            {loading || !hasFetched
+              ? 'Searching catalog…'
+              : query
+                ? 'Matching Products'
+                : 'Popular Products'}
           </p>
 
-          {results.products.length === 0 && !loading ? (
+          {hasFetched && results.products.length === 0 && !loading ? (
             <div className="rounded-xl border border-dashed border-hairline p-8 text-center">
               <p className="text-sm font-medium text-ink">No matching items found for “{query}”.</p>
               <p className="mt-1 text-xs text-muted">

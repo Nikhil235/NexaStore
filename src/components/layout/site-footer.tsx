@@ -51,21 +51,21 @@ export function SiteFooter({
               {settings.storeName}
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-muted">
-              {settings.tagline} Studio showroom & fulfillment at {settings.warehouseAddress}.
+              {settings.tagline} Fulfillment &amp; support: {settings.warehouseAddress}.
             </p>
             <div className="mt-4 space-y-1 font-mono text-[11px] text-muted">
               <p>{settings.supportEmail}</p>
-              <p>{settings.supportPhone}</p>
+              <p>{settings.supportPhone} · Mon–Sat, 10 AM–6 PM IST</p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:col-span-3">
             <div>
-              <h3 className="font-mono text-[11px] tracking-[0.18em] text-ink uppercase">Catalog</h3>
+              <h3 className="font-mono text-[11px] tracking-[0.12em] text-ink uppercase">Catalog</h3>
               <ul className="mt-4 space-y-2.5 text-xs text-muted">
                 <li>
                   <Link href="/products" className="transition-colors hover:text-ink">
-                    All Objects
+                    Shop All
                   </Link>
                 </li>
                 {categories.map((cat) => (
@@ -79,7 +79,7 @@ export function SiteFooter({
             </div>
 
             <div>
-              <h3 className="font-mono text-[11px] tracking-[0.18em] text-ink uppercase">
+              <h3 className="font-mono text-[11px] tracking-[0.12em] text-ink uppercase">
                 Customer Care
               </h3>
               <ul className="mt-4 space-y-2.5 text-xs text-muted">
@@ -95,7 +95,7 @@ export function SiteFooter({
                 </li>
                 <li>
                   <Link href="/faq" className="transition-colors hover:text-ink">
-                    FAQs & GST Help
+                    FAQs
                   </Link>
                 </li>
                 <li>
@@ -105,7 +105,7 @@ export function SiteFooter({
                 </li>
                 <li>
                   <Link href="/contact" className="transition-colors hover:text-ink">
-                    Contact Concierge
+                    Customer Support
                   </Link>
                 </li>
               </ul>

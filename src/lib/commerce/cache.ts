@@ -123,6 +123,8 @@ export interface ProductCardItem {
   title: string
   slug: string
   shortDescription: string
+  codEligible: boolean
+  keySpecs: string[]
   isNewArrival: boolean
   isBestSeller: boolean
   basePrice: number
@@ -149,6 +151,11 @@ export function toProductCardItem(product: SerializedProduct): ProductCardItem {
     title: product.title,
     slug: product.slug,
     shortDescription: product.shortDescription,
+    codEligible: product.codEligible,
+    keySpecs: product.specs
+      .slice(0, 2)
+      .map((s) => (s.value.length <= 12 && s.label ? `${s.label}: ${s.value}` : s.value))
+      .filter(Boolean),
     isNewArrival: product.isNewArrival,
     isBestSeller: product.isBestSeller,
     basePrice: product.basePrice,
@@ -515,22 +522,23 @@ export const getCachedStoreSettings = cache(
 
 const DEFAULT_SERIALIZED_HOME_CONTENT: SerializedHomeContent = {
   announcementBarText:
-    'Complimentary insured shipping across India on orders over ₹2,999 · Automated GST Tax Invoices · COD up to ₹25,000',
-  heroEyebrow: 'AUTUMN / WINTER 2026 EDITION',
-  heroHeadline: 'Objects engineered for calm focus.',
+    'Free insured shipping over ₹2,999 · GST tax invoices · 14-day returns',
+  heroEyebrow: 'AUDIO · DESK HARDWARE · POWER',
+  heroHeadline: 'Audio, desk, and charging gear built to last.',
   heroSubheadline:
-    'Architectural audio, CNC-machined desk instruments, and travel-ready power curated for India.',
-  heroCtaLabel: 'Explore Collection',
+    'ANC headphones, CNC mechanical keyboards, and BIS-certified GaN chargers—shipped from Bengaluru with instant GST invoices and a 1-year warranty.',
+  heroCtaLabel: 'Shop All Products',
   heroCtaHref: '/products',
-  heroSecondaryCtaLabel: 'Flagship Audio',
+  heroSecondaryCtaLabel: 'Browse Audio',
   heroSecondaryCtaHref: '/categories/audio-acoustics',
   heroImage: null,
-  promoEyebrow: 'STUDIO PRIVILEGE',
-  promoTitle: 'Save 10% on orders above ₹2,999 with code NEXA10.',
-  promoBody: '',
+  promoEyebrow: 'First-order offer',
+  promoTitle: '10% off orders over ₹2,999 with code NEXA10.',
+  promoBody:
+    'Applies to all audio, desk, charging, and carry hardware. Instant GST tax invoice included at checkout.',
   promoCodeHighlight: 'NEXA10',
-  promoCtaLabel: 'Shop Desk Sanctuary',
-  promoCtaHref: '/collections/desk-sanctuary',
+  promoCtaLabel: 'Shop Desk Setup',
+  promoCtaHref: '/collections/studio-essentials',
   promoImage: null,
   testimonials: [],
   faqs: [],

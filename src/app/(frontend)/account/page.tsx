@@ -110,7 +110,7 @@ export default function AccountProfilePage() {
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+91 98801 55432"
+            placeholder="+91 98765 43210"
             className="mt-1.5 w-full rounded-xl border border-hairline bg-canvas px-4 py-2.5 font-mono text-base text-ink sm:text-sm"
           />
         </div>

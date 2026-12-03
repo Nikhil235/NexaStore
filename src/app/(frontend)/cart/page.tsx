@@ -53,7 +53,7 @@ export default function CartPage() {
           <ShoppingBag className="mx-auto h-10 w-10 text-muted" />
           <h2 className="mt-4 font-display text-3xl text-ink">Your bag is currently empty.</h2>
           <p className="mt-2 text-xs text-muted">
-            Discover acoustic instruments, CNC keyboards, titanium wearables, and travel carry.
+            Browse headphones, keyboards, chargers, and desk accessories.
           </p>
           <Link
             href="/products"

@@ -7,7 +7,6 @@ import {
   BellRing,
   Check,
   CheckCircle2,
-  Clock,
   Heart,
   HelpCircle,
   MapPin,
@@ -20,7 +19,6 @@ import {
   Star,
   ThumbsUp,
   Truck,
-  X,
   ZoomIn,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -111,59 +109,11 @@ export function ProductDetailClient({
   const [qaQuestion, setQaQuestion] = useState('')
   const [submittingQa, setSubmittingQa] = useState(false)
 
-  // CRO: Live IST 2 PM dispatch countdown & concrete arrival date (client-only to prevent hydration drift)
-  const [dispatchInfo, setDispatchInfo] = useState<{ cutoffText: string; arrivalText: string } | null>(
-    null,
-  )
   // CRO: Frequently Bought Together state
   const [bundleIncluded, setBundleIncluded] = useState(true)
   const [addingBundle, setAddingBundle] = useState(false)
   // CRO: Review filtering
   const [reviewFilter, setReviewFilter] = useState<'all' | 'verified' | 'photos'>('all')
-
-  useEffect(() => {
-    const updateDispatch = () => {
-      const nowUtc = Date.now()
-      const istOffsetMs = 5.5 * 3600_000
-      const istNow = new Date(nowUtc + istOffsetMs)
-      const istHour = istNow.getUTCHours()
-      const istMin = istNow.getUTCMinutes()
-      const cutoffMinutes = 14 * 60
-      const currentMinutes = istHour * 60 + istMin
-      const sameDay = currentMinutes < cutoffMinutes
-      const minsLeft = sameDay
-        ? cutoffMinutes - currentMinutes
-        : 24 * 60 - currentMinutes + cutoffMinutes
-      const hrs = Math.floor(minsLeft / 60)
-      const remMins = minsLeft % 60
-      const daysToAdd = pinStatus?.serviceable
-        ? pinStatus.carrier.toLowerCase().includes('blue') || pinStatus.standardEta.includes('2')
-          ? sameDay
-            ? 2
-            : 3
-          : sameDay
-            ? 4
-            : 5
-        : sameDay
-          ? 2
-          : 3
-      const arrival = new Date(nowUtc + daysToAdd * 86_400_000)
-      const formattedDate = arrival.toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      })
-      setDispatchInfo({
-        cutoffText: sameDay
-          ? `Order in ${hrs}h ${remMins}m for same-day ${settings.warehouseCity} dispatch`
-          : `Ships tomorrow morning from ${settings.warehouseCity} (${hrs}h ${remMins}m to cutoff)`,
-        arrivalText: `Estimated arrival by ${formattedDate}`,
-      })
-    }
-    updateDispatch()
-    const timer = setInterval(updateDispatch, 60_000)
-    return () => clearInterval(timer)
-  }, [pinStatus, settings.warehouseCity])
 
   useEffect(() => {
     trackEcommerceEvent('view_item', {
@@ -460,33 +410,24 @@ export function ProductDetailClient({
             <p className="mt-1.5 text-xs text-muted">
               Inclusive of {product.gstRate}% GST · B2B GST Tax Invoice generated automatically at checkout
             </p>
-            {price >= 3000 && (
-              <p className="mt-1.5 font-mono text-[11px] font-medium text-bronze">
-                Or from {formatINR(Math.ceil(price / 6))}/mo · No-Cost EMI available on UPI, Cards &amp; Pay Later
-              </p>
-            )}
 
             <div className="mt-4 space-y-1.5 text-xs font-medium">
               {availableStock > 5 ? (
                 <span className="inline-flex items-center gap-1.5 text-sage">
                   <CheckCircle2 className="h-4 w-4" />
-                  In Stock — Ready to ship from {settings.warehouseCity}
+                  In Stock — Ships from {settings.warehouseCity}
                 </span>
               ) : availableStock > 0 ? (
                 <span className="inline-flex items-center gap-1.5 text-bronze">
                   <CheckCircle2 className="h-4 w-4" />
-                  Low Stock — Only {availableStock} left in studio inventory
+                  Only {availableStock} left in stock — ships from {settings.warehouseCity}
                 </span>
               ) : (
                 <span className="text-red-600">Currently Out of Stock</span>
               )}
-              {availableStock > 0 && dispatchInfo && (
-                <p className="flex items-center gap-1.5 text-[11px] font-normal text-muted">
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-bronze" />
-                  <span>
-                    {dispatchInfo.cutoffText} ·{' '}
-                    <strong className="font-medium text-ink">{dispatchInfo.arrivalText}</strong>
-                  </span>
+              {availableStock > 0 && (
+                <p className="text-[11px] font-normal text-muted">
+                  Dispatched from {settings.warehouseCity} within 1 business day (same-day Mon–Sat before 2 PM IST). Enter your pincode below for courier ETA.
                 </p>
               )}
             </div>
@@ -752,11 +693,11 @@ export function ProductDetailClient({
         if (!partnerVariant || availableStock <= 0 || !selectedVariant) return null
         const combinedPrice = price + (bundleIncluded ? partnerVariant.price : 0)
         return (
-          <section className="rounded-2xl border border-hairline bg-surface p-4 sm:rounded-3xl sm:p-8">
+          <section className="rounded-2xl border border-hairline bg-surface p-4 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-4">
               <div>
-                <p className="font-mono text-[10px] tracking-[0.18em] text-bronze uppercase">
-                  Complete Studio Pairing
+                <p className="font-mono text-[10px] tracking-[0.12em] text-bronze uppercase">
+                  Bundle &amp; Save
                 </p>
                 <h2 className="mt-1 font-display text-2xl text-ink sm:text-3xl">
                   Frequently Bought Together
@@ -829,80 +770,51 @@ export function ProductDetailClient({
         )
       })()}
 
-      {/* Why NexaStore vs Generic Imports */}
-      <section className="rounded-2xl border border-hairline bg-surface p-4 sm:rounded-3xl sm:p-8">
+      {/* Warranty, Returns & Support */}
+      <section className="rounded-2xl border border-hairline bg-surface p-4 sm:p-8">
         <div className="mb-5">
-          <p className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">
-            Built for Indian Workspaces
+          <p className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+            After-Sales &amp; Compliance
           </p>
           <h2 className="mt-1 font-display text-2xl text-ink sm:text-3xl">
-            Why NexaStore vs. Generic Imports
+            Warranty, Returns &amp; Support
           </h2>
         </div>
-        <div className="space-y-3 sm:hidden">
-          {[
-            ['B2B GST Tax Invoice', 'Automated CGST/SGST/IGST PDF with GSTIN', 'Manual follow-up or missing HSN'],
-            ['Warranty & Service', '1-Year Direct Bengaluru Pickup & Swap', 'Unclear overseas return shipping'],
-            ['Indian Power & Surge Safety', 'BIS certified · 110–240V surge tested', 'Unverified regional adapters'],
-            ['Dispatch & Packaging', 'Same-day insured dispatch before 2 PM IST', 'Slow third-party drop-shipping'],
-          ].map(([feat, ours, theirs]) => (
-            <div key={feat} className="rounded-xl border border-hairline bg-canvas p-3.5 text-xs">
-              <p className="font-medium text-ink">{feat}</p>
-              <p className="mt-1.5 flex items-start gap-1.5 font-medium text-sage">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>NexaStore: {ours}</span>
-              </p>
-              <p className="mt-1 flex items-start gap-1.5 text-muted">
-                <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/70" />
-                <span>Generic: {theirs}</span>
-              </p>
-            </div>
-          ))}
-        </div>
-        <div className="hidden overflow-x-auto sm:block">
-          <table className="w-full min-w-[480px] text-left text-xs">
-            <thead>
-              <tr className="border-b border-hairline font-mono text-[10px] tracking-wider text-muted uppercase">
-                <th className="py-2.5 pr-4">Engineering &amp; Care</th>
-                <th className="py-2.5 px-4 text-ink">NexaStore Studio</th>
-                <th className="py-2.5 pl-4 text-muted">Generic Marketplace Sellers</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline">
-              {[
-                ['B2B GST Tax Invoice', 'Automated CGST/SGST/IGST PDF with GSTIN', 'Manual follow-up or missing HSN'],
-                ['Warranty & Service', '1-Year Direct Bengaluru Pickup & Swap', 'Unclear overseas return shipping'],
-                ['Indian Power & Surge Safety', 'BIS certified · 110–240V surge tested', 'Unverified regional adapters'],
-                ['Dispatch & Packaging', 'Same-day insured dispatch before 2 PM IST', 'Slow third-party drop-shipping'],
-              ].map(([feat, ours, theirs]) => (
-                <tr key={feat}>
-                  <td className="py-3 pr-4 font-medium text-ink">{feat}</td>
-                  <td className="py-3 px-4 font-medium text-sage">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 shrink-0" />
-                      {ours}
-                    </span>
-                  </td>
-                  <td className="py-3 pl-4 text-muted">
-                    <span className="inline-flex items-center gap-1.5">
-                      <X className="h-3.5 w-3.5 shrink-0 text-muted/70" />
-                      {theirs}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-hairline bg-canvas p-4">
+            <p className="font-medium text-ink">Warranty Coverage</p>
+            <p className="mt-1.5 leading-relaxed text-muted">
+              {product.warranty}. Handled directly by our {settings.warehouseCity} service team.
+            </p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-canvas p-4">
+            <p className="font-medium text-ink">Doorstep Returns</p>
+            <p className="mt-1.5 leading-relaxed text-muted">
+              {product.returnWindowDays}-day return window for unopened or defective items via prepaid courier pickup.
+            </p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-canvas p-4">
+            <p className="font-medium text-ink">GST Tax Invoice</p>
+            <p className="mt-1.5 leading-relaxed text-muted">
+              Automatic CGST/SGST or IGST invoice with HSN {product.hsnCode} ({product.gstRate}% GST included).
+            </p>
+          </div>
+          <div className="rounded-xl border border-hairline bg-canvas p-4">
+            <p className="font-medium text-ink">Verified Compliance</p>
+            <p className="mt-1.5 leading-relaxed text-muted">
+              Legal Metrology declaration and BIS safety compliance included where applicable.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Editorial Overview & Technical Specifications */}
+      {/* Product Overview & Technical Specifications */}
       <div className="grid grid-cols-1 gap-10 border-t border-hairline pt-12 lg:grid-cols-12 lg:gap-12 lg:pt-14">
         <div className="lg:col-span-6">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
-            Craft & Engineering
+          <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+            Overview
           </p>
-          <h2 className="mt-2 font-display text-3xl text-ink">Designed to endure daily ritual.</h2>
+          <h2 className="mt-2 font-display text-3xl text-ink">Product details</h2>
           <p className="mt-4 text-sm leading-relaxed text-muted">{product.description}</p>
         </div>
         <div className="lg:col-span-6">
@@ -973,11 +885,11 @@ export function ProductDetailClient({
           <div className="lg:col-span-7">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
-                  Verified Feedback
+                <p className="font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+                  Reviews
                 </p>
                 <h2 className="mt-1 font-display text-3xl text-ink">
-                  Customer Impressions ({reviews.length})
+                  Customer reviews ({reviews.length})
                 </h2>
               </div>
               {product.reviewCount > 0 && (
@@ -1269,7 +1181,7 @@ export function ProductDetailClient({
                   rows={3}
                   value={qaQuestion}
                   onChange={(e) => setQaQuestion(e.target.value)}
-                  placeholder="Does this support multipoint Bluetooth or MacBook 140W charging?"
+                  placeholder="Ask about specs, compatibility, warranty, or shipping for this product..."
                   className="w-full rounded-xl border border-hairline bg-canvas px-3.5 py-2 text-base text-ink focus:border-ink focus:outline-none sm:text-xs"
                 />
                 <button
@@ -1286,7 +1198,7 @@ export function ProductDetailClient({
       </section>
 
       {/* Sticky Mobile Buy Bar */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md lg:hidden">
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-lg lg:hidden">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-medium text-ink">
