@@ -147,11 +147,13 @@ async function main() {
     process.exit(0)
   }
 
+  console.log('[migrate] Connecting to PostgreSQL...')
   const [{ getPayload }, { default: config }] = await Promise.all([
     import('payload'),
     import('@payload-config'),
   ])
   const payload = await getPayload({ config: await config })
+  console.log('[migrate] Connected. Mapping & migrating collections...')
 
   const summary: MigrationCounts[] = []
   const mediaIdMap = new Map<string, string>()
@@ -788,6 +790,7 @@ async function main() {
     }
   }
 
+  console.log(`[migrate] Checking product-questions (${qaRows.length})...`)
   const qaStat = track('product-questions')
   for (const row of qaRows) {
     const pgProd = productIdMap.get(String(row.product_id ?? ''))
@@ -831,6 +834,7 @@ async function main() {
   }
 
   // 11. Globals (store-settings, home-content)
+  console.log('[migrate] Updating store-settings & home-content globals...')
   const storeSettingsRows = await safeTableRows(sqlite, 'store_settings', 'id ASC')
   if (storeSettingsRows[0]) {
     const s = storeSettingsRows[0]
@@ -867,6 +871,8 @@ async function main() {
   const homeRows = await safeTableRows(sqlite, 'home_content', 'id ASC')
   if (homeRows[0]) {
     const h = homeRows[0]
+    const homeTestimonialsRows = await safeTableRows(sqlite, 'home_content_testimonials', '_order ASC')
+    const homeFaqRows = await safeTableRows(sqlite, 'home_content_faqs', '_order ASC')
     const heroImg = h.hero_image_id ? mediaIdMap.get(String(h.hero_image_id)) : undefined
     const promoImg = h.promo_image_id ? mediaIdMap.get(String(h.promo_image_id)) : undefined
     await payload.updateGlobal({
@@ -889,6 +895,24 @@ async function main() {
         promoCtaLabel: String(h.promo_cta_label ?? 'Shop Desk Sanctuary'),
         promoCtaHref: String(h.promo_cta_href ?? '/collections/desk-sanctuary'),
         ...(promoImg ? { promoImage: promoImg } : {}),
+        testimonials: homeTestimonialsRows.map((t) => ({
+          quote: String(t.quote ?? ''),
+          author: String(t.author ?? ''),
+          city: String(t.city ?? ''),
+          role: typeof t.role === 'string' ? t.role : undefined,
+          verifiedProduct:
+            typeof t.verified_product === 'string' ? t.verified_product : undefined,
+        })),
+        faqs: homeFaqRows.map((f) => ({
+          category:
+            (f.category as
+              | 'Orders & Delivery'
+              | 'Payments & GST'
+              | 'Returns & Warranty'
+              | 'Cash on Delivery (COD)') || 'Orders & Delivery',
+          question: String(f.question ?? ''),
+          answer: String(f.answer ?? ''),
+        })),
       },
     })
   }

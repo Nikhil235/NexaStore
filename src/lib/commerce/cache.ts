@@ -5,6 +5,8 @@ import { findBySlug, getPayloadClient } from '@/lib/payload'
 import { CACHE_TAGS } from '@/hooks/revalidate'
 import { DEFAULT_STORE_PRICING_CONFIG, type StorePricingConfig } from './pricing'
 
+const CACHE_REVALIDATE_SECONDS = 300
+
 function isProductionBuildPhase(): boolean {
   return process.env.NEXT_PHASE === 'phase-production-build'
 }
@@ -506,8 +508,8 @@ export const getCachedStoreSettings = cache(
           restoreInventoryOnRefund: raw?.restoreInventoryOnRefund !== false,
         }
       }, DEFAULT_SERIALIZED_STORE_SETTINGS),
-    ['nexastore-store-settings'],
-    { tags: [CACHE_TAGS.STORE_SETTINGS] },
+    ['nexastore-v2-store-settings'],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.STORE_SETTINGS] },
   ),
 )
 
@@ -596,8 +598,8 @@ export const getCachedHomeContent = cache(
             : [],
         }
       }, DEFAULT_SERIALIZED_HOME_CONTENT),
-    ['nexastore-home-content'],
-    { tags: [CACHE_TAGS.HOME_CONTENT, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-home-content'],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.HOME_CONTENT, CACHE_TAGS.MEDIA] },
   ),
 )
 
@@ -623,8 +625,8 @@ export const getCachedCategories = cache(
           seoDescription: typeof c.seoDescription === 'string' ? c.seoDescription : undefined,
         }))
       }, []),
-    ['nexastore-categories-list'],
-    { tags: [CACHE_TAGS.CATEGORIES_LIST, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-categories-list'],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.CATEGORIES_LIST, CACHE_TAGS.MEDIA] },
   ),
 )
 
@@ -647,8 +649,8 @@ export const getCachedBrands = cache(
           description: String(b.description ?? ''),
         }))
       }, []),
-    ['nexastore-brands-list'],
-    { tags: [CACHE_TAGS.BRANDS_LIST] },
+    ['nexastore-v2-brands-list'],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.BRANDS_LIST] },
   ),
 )
 
@@ -676,8 +678,8 @@ export const getCachedCollections = cache(
           seoDescription: typeof c.seoDescription === 'string' ? c.seoDescription : undefined,
         }))
       }, []),
-    ['nexastore-collections-list'],
-    { tags: [CACHE_TAGS.COLLECTIONS_LIST, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-collections-list'],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.COLLECTIONS_LIST, CACHE_TAGS.MEDIA] },
   ),
 )
 
@@ -713,8 +715,8 @@ export const getCachedActiveProducts = cache(
           serializeProduct(raw, variantsByProduct.get(String(raw.id)) ?? []),
         )
       }, []),
-    ['nexastore-active-products'],
-    { tags: [CACHE_TAGS.PRODUCTS_LIST, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-active-products'],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.PRODUCTS_LIST, CACHE_TAGS.MEDIA] },
   ),
 )
 
@@ -792,8 +794,8 @@ export function getCachedProductBySlug(slug: string) {
 
         return { product, reviews, related }
       }, null),
-    ['nexastore-product-by-slug', slug],
-    { tags: [CACHE_TAGS.product(slug), CACHE_TAGS.PRODUCTS_LIST, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-product-by-slug', slug],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.product(slug), CACHE_TAGS.PRODUCTS_LIST, CACHE_TAGS.MEDIA] },
   )()
 }
 
@@ -816,8 +818,8 @@ export function getCachedCategoryBySlug(slug: string) {
           seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
         }
       }, null),
-    ['nexastore-category-by-slug', slug],
-    { tags: [CACHE_TAGS.category(slug), CACHE_TAGS.CATEGORIES_LIST, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-category-by-slug', slug],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.category(slug), CACHE_TAGS.CATEGORIES_LIST, CACHE_TAGS.MEDIA] },
   )()
 }
 
@@ -842,8 +844,8 @@ export function getCachedCollectionBySlug(slug: string) {
           seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
         }
       }, null),
-    ['nexastore-collection-by-slug', slug],
-    { tags: [CACHE_TAGS.collection(slug), CACHE_TAGS.COLLECTIONS_LIST, CACHE_TAGS.MEDIA] },
+    ['nexastore-v2-collection-by-slug', slug],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.collection(slug), CACHE_TAGS.COLLECTIONS_LIST, CACHE_TAGS.MEDIA] },
   )()
 }
 
@@ -874,8 +876,8 @@ export function getCachedPageBySlug(slug: string) {
           seoDescription: typeof raw.seoDescription === 'string' ? raw.seoDescription : undefined,
         }
       }, null),
-    ['nexastore-page-by-slug', slug],
-    { tags: [CACHE_TAGS.page(slug), CACHE_TAGS.PAGES_LIST] },
+    ['nexastore-v2-page-by-slug', slug],
+    { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.page(slug), CACHE_TAGS.PAGES_LIST] },
   )()
 }
 
@@ -905,6 +907,6 @@ export const getCachedPublishedPages = unstable_cache(
           : [],
       }))
     }, []),
-  ['nexastore-pages-list'],
-  { tags: [CACHE_TAGS.PAGES_LIST] },
+  ['nexastore-v2-pages-list'],
+  { revalidate: CACHE_REVALIDATE_SECONDS, tags: [CACHE_TAGS.PAGES_LIST] },
 )

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import type {
@@ -8,6 +8,7 @@ import type {
   SerializedCategory,
   SerializedProduct,
 } from '@/lib/commerce/cache'
+import { filterAndSortProducts } from '@/lib/commerce/search'
 import { ProductCard } from './product-card'
 import { formatINR } from '@/lib/commerce/pricing'
 
@@ -45,10 +46,34 @@ export function CatalogExplorer({
   const [page, setPage] = useState<number>(Number(searchParams.get('page')) || 1)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
-  const [products, setProducts] = useState<SerializedProduct[]>(initialProducts)
-  const [total, setTotal] = useState<number>(initialProducts.length)
-  const [totalPages, setTotalPages] = useState<number>(Math.max(1, Math.ceil(initialProducts.length / 12)))
+  const initialFiltered = useMemo(
+    () =>
+      filterAndSortProducts(initialProducts, {
+        q: q.trim() || undefined,
+        category: lockedCategorySlug || category || undefined,
+        collection: lockedCollectionSlug || undefined,
+        brand: brand || undefined,
+        color: color || undefined,
+        maxPrice: maxPrice < 40000 ? maxPrice : undefined,
+        minRating: minRating > 0 ? minRating : undefined,
+        inStock: inStockOnly,
+        codOnly,
+        sort:
+          (sort as 'newest' | 'price_asc' | 'price_desc' | 'popularity' | 'rating') ||
+          'popularity',
+        page,
+        limit: 12,
+      }),
+    // Only hydrate initial SSR slice once on mount; subsequent filter changes fetch /api/products.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+
+  const [products, setProducts] = useState<SerializedProduct[]>(initialFiltered.items)
+  const [total, setTotal] = useState<number>(initialFiltered.meta.total)
+  const [totalPages, setTotalPages] = useState<number>(initialFiltered.meta.totalPages)
   const [loading, setLoading] = useState(false)
+  const didMountRef = useRef(false)
 
   // Sync incoming ?q= from header search navigation
   useEffect(() => {
@@ -71,6 +96,11 @@ export function CatalogExplorer({
   }, [initialProducts])
 
   useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true
+      if (initialProducts.length > 0) return
+    }
+
     const controller = new AbortController()
     const params = new URLSearchParams()
     if (q.trim()) params.set('q', q.trim())
@@ -106,7 +136,7 @@ export function CatalogExplorer({
     }
     void run()
     return () => controller.abort()
-  }, [q, category, brand, color, maxPrice, minRating, inStockOnly, codOnly, sort, page, lockedCategorySlug, lockedCollectionSlug])
+  }, [q, category, brand, color, maxPrice, minRating, inStockOnly, codOnly, sort, page, lockedCategorySlug, lockedCollectionSlug, initialProducts.length])
 
   const resetFilters = () => {
     setQ('')
