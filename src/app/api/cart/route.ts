@@ -31,17 +31,20 @@ export async function GET() {
 }
 
 export async function DELETE() {
-  const user = await appAuth.getCurrentUser()
-  const sessionId = await getOrCreateCartSessionId()
+  const [user, sessionId] = await Promise.all([
+    appAuth.getCurrentUser(),
+    getOrCreateCartSessionId(),
+  ])
   const cartDoc = await findActiveCartRecord(user?.id ?? null, sessionId)
   const payload = await getPayloadClient()
   const updated = (await payload.update({
     collection: 'carts',
     id: String(cartDoc.id),
     overrideAccess: true,
+    depth: 0,
     data: { items: [], couponCode: null },
   })) as unknown as Record<string, unknown>
-  const hydrated = await hydrateCart(updated)
+  const hydrated = await hydrateCart(updated, { skipReservationCleanup: true })
   return apiOk({ cart: hydrated })
 }
 

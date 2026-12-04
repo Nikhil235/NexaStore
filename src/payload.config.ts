@@ -91,7 +91,7 @@ export default buildConfig({
           : databaseUri
         : undefined,
       ssl: isRemotePostgres ? { rejectUnauthorized: false } : undefined,
-      max: isDbPush ? 4 : Number(process.env.PG_POOL_MAX || 3),
+      max: isDbPush ? 4 : Number(process.env.PG_POOL_MAX || 8),
       idleTimeoutMillis: isDbPush ? 30_000 : 10_000,
       connectionTimeoutMillis: isDbPush ? 60_000 : 15_000,
       allowExitOnIdle: true,

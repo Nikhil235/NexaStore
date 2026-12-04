@@ -6,7 +6,7 @@ import {
   getOrCreateCartSessionId,
   hydrateCart,
 } from '@/lib/commerce/cart'
-import { computeAvailableStock, releaseExpiredReservations } from '@/lib/commerce/inventory'
+import { computeAvailableStock, releaseExpiredReservationsThrottled } from '@/lib/commerce/inventory'
 import { getPayloadClient } from '@/lib/payload'
 import { extractRelationId } from '@/access/roles'
 
@@ -19,22 +19,28 @@ export async function POST(request: Request) {
     return apiError('VALIDATION_ERROR', 'Invalid cart item payload.', 422, formatZodError(validation.error))
   }
 
-  await releaseExpiredReservations()
   const payload = await getPayloadClient()
 
-  let variant: Record<string, unknown>
-  try {
-    variant = (await payload.findByID({
-      collection: 'product-variants',
-      id: validation.data.variantId,
-      overrideAccess: true,
-      depth: 0,
-    })) as unknown as Record<string, unknown>
-  } catch {
+  const [, user, sessionId, variant] = await Promise.all([
+    releaseExpiredReservationsThrottled(),
+    appAuth.getCurrentUser(),
+    getOrCreateCartSessionId(),
+    payload
+      .findByID({
+        collection: 'product-variants',
+        id: validation.data.variantId,
+        overrideAccess: true,
+        depth: 0,
+      })
+      .then((doc) => doc as unknown as Record<string, unknown>)
+      .catch(() => null),
+  ])
+
+  if (!variant) {
     return apiError('NOT_FOUND', 'Selected product variant was not found.', 404)
   }
 
-  if (!variant || variant.isActive === false) {
+  if (variant.isActive === false) {
     return apiError('UNAVAILABLE', 'This variant is currently unavailable.', 409)
   }
 
@@ -47,8 +53,6 @@ export async function POST(request: Request) {
     return apiError('OUT_OF_STOCK', 'This item is currently out of stock.', 409)
   }
 
-  const user = await appAuth.getCurrentUser()
-  const sessionId = await getOrCreateCartSessionId()
   const cartDoc = await findActiveCartRecord(user?.id ?? null, sessionId)
 
   const existingItems = Array.isArray(cartDoc.items)
@@ -89,9 +93,10 @@ export async function POST(request: Request) {
     collection: 'carts',
     id: String(cartDoc.id),
     overrideAccess: true,
+    depth: 0,
     data: { items: nextItems },
   })) as unknown as Record<string, unknown>
 
-  const hydrated = await hydrateCart(updated)
+  const hydrated = await hydrateCart(updated, { skipReservationCleanup: true })
   return apiOk({ cart: hydrated }, null, 201)
 }

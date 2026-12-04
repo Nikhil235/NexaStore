@@ -193,6 +193,32 @@ export async function releaseExpiredReservations(): Promise<number> {
   return releasedCount
 }
 
+let lastReservationCleanupAt = 0
+let inFlightReservationCleanup: Promise<number> | null = null
+
+/** Coalesces & throttles expired-reservation scans so interactive cart requests avoid full-table polls. */
+export async function releaseExpiredReservationsThrottled(ttlMs = 30_000): Promise<number> {
+  if (process.env.NODE_ENV === 'test') {
+    return releaseExpiredReservations()
+  }
+  const now = Date.now()
+  if (now - lastReservationCleanupAt < ttlMs) {
+    return 0
+  }
+  if (inFlightReservationCleanup) {
+    return inFlightReservationCleanup
+  }
+  inFlightReservationCleanup = releaseExpiredReservations()
+    .then((count) => {
+      lastReservationCleanupAt = Date.now()
+      return count
+    })
+    .finally(() => {
+      inFlightReservationCleanup = null
+    })
+  return inFlightReservationCleanup
+}
+
 export async function reserveStockForOrder(params: {
   orderId?: string
   orderNumber: string

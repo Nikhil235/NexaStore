@@ -10,7 +10,7 @@ import {
   type CouponCandidate,
   type PricedLineInput,
 } from './pricing'
-import { computeAvailableStock, releaseExpiredReservations } from './inventory'
+import { computeAvailableStock, releaseExpiredReservationsThrottled } from './inventory'
 
 export const CART_SESSION_COOKIE = 'nx-cart-session'
 const CART_COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
@@ -87,41 +87,45 @@ export async function findExistingActiveCartRecord(
   if (!userId && !sessionId) return null
   const payload = await getPayloadClient()
 
-  if (userId) {
-    const byUser = await payload.find({
-      collection: 'carts',
-      overrideAccess: true,
-      depth: 0,
-      limit: 1,
-      where: {
-        and: [{ user: { equals: userId } }, { status: { equals: 'active' } }],
-      },
-    })
-    if (byUser.docs[0]) return byUser.docs[0] as unknown as Record<string, unknown>
-  }
-
-  if (sessionId) {
-    const bySession = await payload.find({
-      collection: 'carts',
-      overrideAccess: true,
-      depth: 0,
-      limit: 1,
-      where: {
-        and: [{ sessionId: { equals: sessionId } }, { status: { equals: 'active' } }],
-      },
-    })
-    if (bySession.docs[0]) {
-      const guestCart = bySession.docs[0] as unknown as Record<string, unknown>
-      if (userId && !guestCart.user) {
-        return (await payload.update({
+  const [byUser, bySession] = await Promise.all([
+    userId
+      ? payload.find({
           collection: 'carts',
-          id: String(guestCart.id),
           overrideAccess: true,
-          data: { user: userId },
-        })) as unknown as Record<string, unknown>
-      }
-      return guestCart
+          depth: 0,
+          limit: 1,
+          where: {
+            and: [{ user: { equals: userId } }, { status: { equals: 'active' } }],
+          },
+        })
+      : Promise.resolve(null),
+    sessionId
+      ? payload.find({
+          collection: 'carts',
+          overrideAccess: true,
+          depth: 0,
+          limit: 1,
+          where: {
+            and: [{ sessionId: { equals: sessionId } }, { status: { equals: 'active' } }],
+          },
+        })
+      : Promise.resolve(null),
+  ])
+
+  if (byUser?.docs[0]) return byUser.docs[0] as unknown as Record<string, unknown>
+
+  if (bySession?.docs[0]) {
+    const guestCart = bySession.docs[0] as unknown as Record<string, unknown>
+    if (userId && !guestCart.user) {
+      return (await payload.update({
+        collection: 'carts',
+        id: String(guestCart.id),
+        overrideAccess: true,
+        depth: 0,
+        data: { user: userId },
+      })) as unknown as Record<string, unknown>
     }
+    return guestCart
   }
 
   return null
@@ -284,6 +288,7 @@ export async function hydrateCart(
     shippingMethod?: 'standard' | 'express'
     paymentMethod?: 'upi' | 'card' | 'netbanking' | 'cod'
     overrideCouponCode?: string | null
+    skipReservationCleanup?: boolean
   },
 ): Promise<HydratedCart> {
   const rawItems = Array.isArray(cartDoc.items)
@@ -294,98 +299,12 @@ export async function hydrateCart(
     return buildEmptyHydratedCart(String(cartDoc.sessionId ?? ''), String(cartDoc.id ?? ''))
   }
 
-  await releaseExpiredReservations()
-  const payload = await getPayloadClient()
-  const settings = await getCachedStoreSettings()
-
-  const resolvedRows = await Promise.all(
-    rawItems.map(async (row): Promise<HydratedCartItem | null> => {
-      const variantId = String(extractRelationId(row.variant) ?? '')
-      const productId = String(extractRelationId(row.product) ?? '')
-      if (!variantId || !productId) return null
-
-      try {
-        const [variantRaw, productRaw, siblingVariants] = await Promise.all([
-          payload.findByID({
-            collection: 'product-variants',
-            id: variantId,
-            overrideAccess: true,
-            depth: 1,
-          }),
-          payload.findByID({
-            collection: 'products',
-            id: productId,
-            overrideAccess: true,
-            depth: 1,
-          }),
-          payload.find({
-            collection: 'product-variants',
-            overrideAccess: true,
-            depth: 0,
-            limit: 30,
-            where: {
-              and: [{ product: { equals: productId } }, { isActive: { equals: true } }],
-            },
-          }),
-        ])
-
-        const v = variantRaw as unknown as Record<string, unknown>
-        const p = productRaw as unknown as Record<string, unknown>
-        if (p.status !== 'active' || v.isActive === false) return null
-
-        const availableStock = computeAvailableStock(
-          Number(v.stock ?? 0),
-          Number(v.reservedStock ?? 0),
-        )
-
-        const variantMedia = serializeMedia(v.image)
-        const gallery = Array.isArray(p.images) ? (p.images as Array<Record<string, unknown>>) : []
-        const primaryGalleryMedia =
-          serializeMedia(gallery.find((g) => g.isPrimary)?.image) ??
-          serializeMedia(gallery[0]?.image)
-        const chosenMedia = variantMedia ?? primaryGalleryMedia
-
-        return {
-          id: String(row.id ?? variantId),
-          productId: String(p.id),
-          productSlug: String(p.slug),
-          productTitle: String(p.title),
-          variantId: String(v.id),
-          variantTitle: String(v.title),
-          sku: String(v.sku),
-          optionColor: String(v.optionColor ?? ''),
-          optionEdition: String(v.optionEdition ?? 'Standard'),
-          unitPrice: Number(v.price ?? 0),
-          compareAtPrice: typeof v.compareAtPrice === 'number' ? v.compareAtPrice : null,
-          quantity: Math.max(1, Number(row.quantity ?? 1)),
-          availableStock,
-          codEligible: p.codEligible !== false,
-          hsnCode: String(p.hsnCode ?? '8518'),
-          gstRate: Number(p.gstRate ?? settings.defaultGstRate),
-          weightGrams: Number(v.weightGrams ?? 350),
-          categoryId: extractRelationId(p.category) ? String(extractRelationId(p.category)) : null,
-          imageUrl: chosenMedia?.url ?? null,
-          imageAlt: chosenMedia?.alt ?? String(p.title),
-          availableVariants: (siblingVariants.docs as unknown as Array<Record<string, unknown>>).map(
-            (sv) => ({
-              id: String(sv.id),
-              title: String(sv.title),
-              sku: String(sv.sku),
-              price: Number(sv.price ?? 0),
-              availableStock: computeAvailableStock(
-                Number(sv.stock ?? 0),
-                Number(sv.reservedStock ?? 0),
-              ),
-            }),
-          ),
-        }
-      } catch {
-        return null
-      }
-    }),
+  const uniqueProductIds = Array.from(
+    new Set(rawItems.map((row) => String(extractRelationId(row.product) ?? '')).filter(Boolean)),
   )
-
-  const hydratedItems = resolvedRows.filter((item): item is HydratedCartItem => item !== null)
+  if (uniqueProductIds.length === 0) {
+    return buildEmptyHydratedCart(String(cartDoc.sessionId ?? ''), String(cartDoc.id ?? ''))
+  }
 
   const activeCouponCode =
     options?.overrideCouponCode !== undefined
@@ -394,7 +313,138 @@ export async function hydrateCart(
         ? cartDoc.couponCode
         : null
 
-  const couponCandidate = activeCouponCode ? await loadCouponByCode(activeCouponCode) : null
+  const payload = await getPayloadClient()
+  const [, productsRes, variantsRes, settings, couponCandidate] = await Promise.all([
+    options?.skipReservationCleanup ? Promise.resolve(0) : releaseExpiredReservationsThrottled(),
+    payload.find({
+      collection: 'products',
+      overrideAccess: true,
+      depth: 0,
+      limit: uniqueProductIds.length,
+      where: { id: { in: uniqueProductIds } },
+    }),
+    payload.find({
+      collection: 'product-variants',
+      overrideAccess: true,
+      depth: 0,
+      limit: Math.min(200, Math.max(uniqueProductIds.length * 25, 30)),
+      where: {
+        and: [{ product: { in: uniqueProductIds } }, { isActive: { equals: true } }],
+      },
+    }),
+    getCachedStoreSettings(),
+    activeCouponCode ? loadCouponByCode(activeCouponCode) : Promise.resolve(null),
+  ])
+
+  const productMap = new Map<string, Record<string, unknown>>()
+  for (const doc of productsRes.docs as unknown as Array<Record<string, unknown>>) {
+    productMap.set(String(doc.id), doc)
+  }
+
+  const variantMap = new Map<string, Record<string, unknown>>()
+  const siblingsByProduct = new Map<string, Array<Record<string, unknown>>>()
+  for (const doc of variantsRes.docs as unknown as Array<Record<string, unknown>>) {
+    variantMap.set(String(doc.id), doc)
+    const pId = String(extractRelationId(doc.product) ?? '')
+    if (pId) {
+      const list = siblingsByProduct.get(pId) ?? []
+      list.push(doc)
+      siblingsByProduct.set(pId, list)
+    }
+  }
+
+  const unresolvedMediaIds = new Set<string>()
+  const pickChosenMediaRef = (v: Record<string, unknown>, p: Record<string, unknown>): unknown => {
+    if (v.image) return v.image
+    const gallery = Array.isArray(p.images) ? (p.images as Array<Record<string, unknown>>) : []
+    return gallery.find((g) => g.isPrimary)?.image ?? gallery[0]?.image ?? null
+  }
+
+  for (const row of rawItems) {
+    const variantId = String(extractRelationId(row.variant) ?? '')
+    const productId = String(extractRelationId(row.product) ?? '')
+    const v = variantMap.get(variantId)
+    const p = productMap.get(productId)
+    if (!v || !p || p.status !== 'active' || v.isActive === false) continue
+
+    const chosenRef = pickChosenMediaRef(v, p)
+    if (chosenRef && !serializeMedia(chosenRef)) {
+      const mId = extractRelationId(chosenRef)
+      if (mId) unresolvedMediaIds.add(String(mId))
+    }
+  }
+
+  const mediaMap = new Map<string, ReturnType<typeof serializeMedia>>()
+  if (unresolvedMediaIds.size > 0) {
+    const mediaRes = await payload.find({
+      collection: 'media',
+      overrideAccess: true,
+      depth: 0,
+      limit: unresolvedMediaIds.size,
+      where: { id: { in: Array.from(unresolvedMediaIds) } },
+    })
+    for (const doc of mediaRes.docs as unknown as Array<Record<string, unknown>>) {
+      mediaMap.set(String(doc.id), serializeMedia(doc))
+    }
+  }
+
+  const hydratedItems: HydratedCartItem[] = []
+  for (const row of rawItems) {
+    const variantId = String(extractRelationId(row.variant) ?? '')
+    const productId = String(extractRelationId(row.product) ?? '')
+    if (!variantId || !productId) continue
+
+    const v = variantMap.get(variantId)
+    const p = productMap.get(productId)
+    if (!v || !p || p.status !== 'active' || v.isActive === false) continue
+
+    const availableStock = computeAvailableStock(
+      Number(v.stock ?? 0),
+      Number(v.reservedStock ?? 0),
+    )
+
+    const chosenRef = pickChosenMediaRef(v, p)
+    const chosenMedia =
+      serializeMedia(chosenRef) ??
+      (() => {
+        const mId = extractRelationId(chosenRef)
+        return mId ? (mediaMap.get(String(mId)) ?? null) : null
+      })()
+
+    const siblingDocs = siblingsByProduct.get(productId) ?? []
+    hydratedItems.push({
+      id: String(row.id ?? variantId),
+      productId: String(p.id),
+      productSlug: String(p.slug),
+      productTitle: String(p.title),
+      variantId: String(v.id),
+      variantTitle: String(v.title),
+      sku: String(v.sku),
+      optionColor: String(v.optionColor ?? ''),
+      optionEdition: String(v.optionEdition ?? 'Standard'),
+      unitPrice: Number(v.price ?? 0),
+      compareAtPrice: typeof v.compareAtPrice === 'number' ? v.compareAtPrice : null,
+      quantity: Math.max(1, Number(row.quantity ?? 1)),
+      availableStock,
+      codEligible: p.codEligible !== false,
+      hsnCode: String(p.hsnCode ?? '8518'),
+      gstRate: Number(p.gstRate ?? settings.defaultGstRate),
+      weightGrams: Number(v.weightGrams ?? 350),
+      categoryId: extractRelationId(p.category) ? String(extractRelationId(p.category)) : null,
+      imageUrl: chosenMedia?.url ?? null,
+      imageAlt: chosenMedia?.alt ?? String(p.title),
+      availableVariants: siblingDocs.map((sv) => ({
+        id: String(sv.id),
+        title: String(sv.title),
+        sku: String(sv.sku),
+        price: Number(sv.price ?? 0),
+        availableStock: computeAvailableStock(
+          Number(sv.stock ?? 0),
+          Number(sv.reservedStock ?? 0),
+        ),
+      })),
+    })
+  }
 
   const lineInputs: PricedLineInput[] = hydratedItems.map((i) => ({
     productId: i.productId,

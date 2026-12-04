@@ -87,7 +87,21 @@ export default function AccountWishlistPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          const ok = await addToCart(v.id, 1, true)
+                          const ok = await addToCart(v.id, 1, true, {
+                            productId: p.id,
+                            productSlug: p.slug,
+                            productTitle: p.title,
+                            variantId: v.id,
+                            variantTitle: v.title,
+                            sku: v.sku,
+                            optionColor: v.optionColor,
+                            optionEdition: v.optionEdition,
+                            unitPrice: v.price,
+                            compareAtPrice: v.compareAtPrice,
+                            availableStock: v.availableStock,
+                            imageUrl: v.image?.url ?? p.primaryImage?.url ?? null,
+                            imageAlt: v.image?.alt ?? p.primaryImage?.alt ?? p.title,
+                          })
                           if (ok) {
                             await toggleWishlist(p.id)
                             load()

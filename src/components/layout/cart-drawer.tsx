@@ -27,6 +27,7 @@ interface CrossSellProduct {
 export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: number }) {
   const {
     cart,
+    cartSyncing,
     cartDrawerOpen,
     setCartDrawerOpen,
     addToCart,
@@ -107,6 +108,9 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
             <span className="font-mono text-xs tabular-nums text-muted">
               ({cart?.itemCount ?? 0})
             </span>
+            {cartSyncing && (
+              <span className="font-mono text-[10px] tracking-wide text-muted">Syncing…</span>
+            )}
           </div>
           <button
             type="button"
@@ -307,7 +311,19 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
                         </div>
                         <button
                           type="button"
-                          onClick={() => void addToCart(variant.id, 1, false)}
+                          onClick={() =>
+                            void addToCart(variant.id, 1, false, {
+                              productId: p.id,
+                              productSlug: p.slug,
+                              productTitle: p.title,
+                              variantId: variant.id,
+                              variantTitle: 'Standard',
+                              unitPrice: p.basePrice,
+                              availableStock: variant.availableStock,
+                              imageUrl: p.primaryImage?.url ?? null,
+                              imageAlt: p.primaryImage?.alt ?? p.title,
+                            })
+                          }
                           className="shrink-0 rounded-full border border-hairline bg-canvas px-3 py-1 text-[11px] font-medium text-ink transition hover:border-ink"
                         >
                           + Add

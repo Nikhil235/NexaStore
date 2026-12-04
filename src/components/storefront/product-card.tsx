@@ -26,6 +26,33 @@ export function ProductCard({ product }: { product: ProductCardItem | Serialized
   const isOutOfStock = product.totalStock <= 0 || variantOut
   const badgeText = isOutOfStock ? 'Sold Out' : hasDiscount ? `-${discountPct}%` : null
 
+  const optimisticPayload = activeVariant
+    ? {
+        productId: product.id,
+        productSlug: product.slug,
+        productTitle: product.title,
+        variantId: activeVariant.id,
+        variantTitle:
+          'title' in activeVariant && typeof activeVariant.title === 'string' && activeVariant.title
+            ? activeVariant.title
+            : activeVariant.optionColor || 'Standard',
+        sku:
+          'sku' in activeVariant && typeof activeVariant.sku === 'string'
+            ? activeVariant.sku
+            : undefined,
+        optionColor: activeVariant.optionColor,
+        optionEdition:
+          'optionEdition' in activeVariant && typeof activeVariant.optionEdition === 'string'
+            ? activeVariant.optionEdition
+            : undefined,
+        unitPrice: activePrice,
+        compareAtPrice: activeCompareAt,
+        availableStock: activeVariant.availableStock,
+        imageUrl: product.primaryImage?.url ?? null,
+        imageAlt: product.primaryImage?.alt ?? product.title,
+      }
+    : undefined
+
   const specLine =
     'keySpecs' in product && Array.isArray(product.keySpecs) && product.keySpecs.length > 0
       ? product.keySpecs.join(' · ')
@@ -82,7 +109,7 @@ export function ProductCard({ product }: { product: ProductCardItem | Serialized
         {activeVariant && !variantOut && (
           <button
             type="button"
-            onClick={() => void addToCart(activeVariant.id, 1, true)}
+            onClick={() => void addToCart(activeVariant.id, 1, true, optimisticPayload)}
             className="hidden sm:inline-flex absolute right-3 bottom-3 translate-y-2 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3.5 py-2 text-[11px] font-medium text-canvas opacity-0 shadow-sm transition-[transform,opacity] duration-200 ease-[var(--ease-out)] focus-visible:translate-y-0 focus-visible:opacity-100 active:scale-[0.97] sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -159,7 +186,7 @@ export function ProductCard({ product }: { product: ProductCardItem | Serialized
           {activeVariant && !variantOut && (
             <button
               type="button"
-              onClick={() => void addToCart(activeVariant.id, 1, true)}
+              onClick={() => void addToCart(activeVariant.id, 1, true, optimisticPayload)}
               className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-hairline bg-surface text-[11px] font-medium text-ink transition hover:border-ink sm:hidden"
             >
               <Plus className="h-3 w-3" />

@@ -156,10 +156,29 @@ export function ProductDetailClient({
 
   const handleAddToCart = async (goCheckout = false) => {
     if (!selectedVariant || availableStock <= 0) return
+    const optimisticItem = {
+      productId: product.id,
+      productSlug: product.slug,
+      productTitle: product.title,
+      variantId: selectedVariant.id,
+      variantTitle: selectedVariant.title,
+      sku: selectedVariant.sku,
+      optionColor: selectedVariant.optionColor,
+      optionEdition: selectedVariant.optionEdition,
+      unitPrice: price,
+      compareAtPrice: compareAt,
+      availableStock: selectedVariant.availableStock,
+      imageUrl: selectedVariant.image?.url ?? activeMedia?.url ?? product.primaryImage?.url ?? null,
+      imageAlt: selectedVariant.image?.alt ?? activeMedia?.alt ?? product.title,
+    }
+    if (!goCheckout) {
+      void addToCart(selectedVariant.id, quantity, true, optimisticItem)
+      return
+    }
     setAdding(true)
-    const ok = await addToCart(selectedVariant.id, quantity, !goCheckout)
+    const ok = await addToCart(selectedVariant.id, quantity, false, optimisticItem)
     setAdding(false)
-    if (ok && goCheckout) {
+    if (ok) {
       router.push('/checkout')
     }
   }
@@ -744,15 +763,36 @@ export function ProductDetailClient({
                 <button
                   type="button"
                   disabled={addingBundle}
-                  onClick={async () => {
-                    setAddingBundle(true)
-                    try {
-                      await addToCart(selectedVariant.id, 1, !bundleIncluded)
-                      if (bundleIncluded) {
-                        await addToCart(partnerVariant.id, 1, true)
-                      }
-                    } finally {
-                      setAddingBundle(false)
+                  onClick={() => {
+                    void addToCart(selectedVariant.id, 1, !bundleIncluded, {
+                      productId: product.id,
+                      productSlug: product.slug,
+                      productTitle: product.title,
+                      variantId: selectedVariant.id,
+                      variantTitle: selectedVariant.title,
+                      sku: selectedVariant.sku,
+                      optionColor: selectedVariant.optionColor,
+                      optionEdition: selectedVariant.optionEdition,
+                      unitPrice: price,
+                      compareAtPrice: compareAt,
+                      availableStock: selectedVariant.availableStock,
+                      imageUrl: selectedVariant.image?.url ?? product.primaryImage?.url ?? null,
+                      imageAlt: product.title,
+                    })
+                    if (bundleIncluded) {
+                      void addToCart(partnerVariant.id, 1, true, {
+                        productId: bundlePartner.id,
+                        productSlug: bundlePartner.slug,
+                        productTitle: bundlePartner.title,
+                        variantId: partnerVariant.id,
+                        variantTitle: partnerVariant.optionColor || 'Standard',
+                        optionColor: partnerVariant.optionColor,
+                        unitPrice: partnerVariant.price,
+                        compareAtPrice: partnerVariant.compareAtPrice,
+                        availableStock: partnerVariant.availableStock,
+                        imageUrl: bundlePartner.primaryImage?.url ?? null,
+                        imageAlt: bundlePartner.title,
+                      })
                     }
                   }}
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 text-xs font-medium text-canvas transition hover:opacity-90 disabled:opacity-50"

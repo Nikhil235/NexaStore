@@ -6,7 +6,7 @@ import {
   getOrCreateCartSessionId,
   hydrateCart,
 } from '@/lib/commerce/cart'
-import { computeAvailableStock, releaseExpiredReservations } from '@/lib/commerce/inventory'
+import { computeAvailableStock, releaseExpiredReservationsThrottled } from '@/lib/commerce/inventory'
 import { getPayloadClient } from '@/lib/payload'
 import { extractRelationId } from '@/access/roles'
 
@@ -23,9 +23,11 @@ export async function PATCH(
     return apiError('VALIDATION_ERROR', 'Invalid quantity.', 422, formatZodError(validation.error))
   }
 
-  await releaseExpiredReservations()
-  const user = await appAuth.getCurrentUser()
-  const sessionId = await getOrCreateCartSessionId()
+  const [, user, sessionId] = await Promise.all([
+    releaseExpiredReservationsThrottled(),
+    appAuth.getCurrentUser(),
+    getOrCreateCartSessionId(),
+  ])
   const cartDoc = await findActiveCartRecord(user?.id ?? null, sessionId)
   const payload = await getPayloadClient()
 
@@ -75,10 +77,11 @@ export async function PATCH(
     collection: 'carts',
     id: String(cartDoc.id),
     overrideAccess: true,
+    depth: 0,
     data: { items: nextItems },
   })) as unknown as Record<string, unknown>
 
-  const hydrated = await hydrateCart(updated)
+  const hydrated = await hydrateCart(updated, { skipReservationCleanup: true })
   return apiOk({ cart: hydrated })
 }
 
@@ -87,8 +90,10 @@ export async function DELETE(
   context: { params: Promise<{ itemId: string }> },
 ) {
   const { itemId } = await context.params
-  const user = await appAuth.getCurrentUser()
-  const sessionId = await getOrCreateCartSessionId()
+  const [user, sessionId] = await Promise.all([
+    appAuth.getCurrentUser(),
+    getOrCreateCartSessionId(),
+  ])
   const cartDoc = await findActiveCartRecord(user?.id ?? null, sessionId)
   const payload = await getPayloadClient()
 
@@ -111,9 +116,10 @@ export async function DELETE(
     collection: 'carts',
     id: String(cartDoc.id),
     overrideAccess: true,
+    depth: 0,
     data: { items: filtered },
   })) as unknown as Record<string, unknown>
 
-  const hydrated = await hydrateCart(updated)
+  const hydrated = await hydrateCart(updated, { skipReservationCleanup: true })
   return apiOk({ cart: hydrated })
 }
