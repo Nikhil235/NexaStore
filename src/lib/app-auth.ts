@@ -91,6 +91,7 @@ export function createAppAuth(appUserCollection: 'users' = 'users') {
     const payload = await getPayloadClient()
     const result = await payload.login({
       collection: appUserCollection,
+      depth: 0,
       data: {
         email: email.trim().toLowerCase(),
         password,
@@ -105,26 +106,29 @@ export function createAppAuth(appUserCollection: 'users' = 'users') {
       throw new Error('This account has been suspended. Please contact NexaStore concierge.')
     }
 
-    const fullUser = (await payload.findByID({
-      collection: appUserCollection,
-      id: user.id,
-      overrideAccess: true,
-      depth: 0,
-    })) as unknown as { totpEnabled?: boolean | null; totpSecret?: string | null } | null
+    const needsTotp = Boolean((user as unknown as Record<string, unknown>)?.totpEnabled)
+    if (needsTotp) {
+      const fullUser = (await payload.findByID({
+        collection: appUserCollection,
+        id: user.id,
+        overrideAccess: true,
+        depth: 0,
+      })) as unknown as { totpEnabled?: boolean | null; totpSecret?: string | null } | null
 
-    if (fullUser?.totpEnabled && typeof fullUser.totpSecret === 'string' && fullUser.totpSecret) {
-      const cleanTotp = totpCode?.trim() ?? ''
-      if (!cleanTotp) {
-        throw new TotpAuthError(
-          'TOTP_REQUIRED',
-          'Enter the 6-digit code from your authenticator app.',
-        )
-      }
-      if (!verifyTotpCode(fullUser.totpSecret, cleanTotp)) {
-        throw new TotpAuthError(
-          'INVALID_TOTP',
-          'Invalid or expired 6-digit authenticator code.',
-        )
+      if (fullUser?.totpEnabled && typeof fullUser.totpSecret === 'string' && fullUser.totpSecret) {
+        const cleanTotp = totpCode?.trim() ?? ''
+        if (!cleanTotp) {
+          throw new TotpAuthError(
+            'TOTP_REQUIRED',
+            'Enter the 6-digit code from your authenticator app.',
+          )
+        }
+        if (!verifyTotpCode(fullUser.totpSecret, cleanTotp)) {
+          throw new TotpAuthError(
+            'INVALID_TOTP',
+            'Invalid or expired 6-digit authenticator code.',
+          )
+        }
       }
     }
 

@@ -142,6 +142,8 @@ interface StorefrontContextValue {
   setSearchOpen: (open: boolean) => void
   theme: 'light' | 'dark'
   toggleTheme: () => void
+  setAuthenticatedUser: (nextUser: PublicUser | null) => void
+  clearCartOptimistic: () => void
   refreshAuth: () => Promise<PublicUser | null>
   refreshCart: () => Promise<HydratedCart | null>
   addToCart: (
@@ -231,6 +233,18 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       return next
     })
   }, [])
+
+  const setAuthenticatedUser = useCallback((nextUser: PublicUser | null) => {
+    setUser(nextUser)
+    setAuthLoading(false)
+  }, [])
+
+  const clearCartOptimistic = useCallback(() => {
+    const emptyCart = buildOptimisticCart(cartRef.current, [])
+    lastConfirmedCartRef.current = emptyCart
+    writeCartSessionCache(null)
+    applyCartState(emptyCart)
+  }, [applyCartState])
 
   const refreshAuth = useCallback(async () => {
     try {
@@ -616,6 +630,8 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         setSearchOpen,
         theme,
         toggleTheme,
+        setAuthenticatedUser,
+        clearCartOptimistic,
         refreshAuth,
         refreshCart,
         addToCart,

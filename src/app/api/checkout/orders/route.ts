@@ -32,8 +32,10 @@ export async function POST(request: Request) {
   }
 
   const data = validation.data
-  const user = await appAuth.getCurrentUser()
-  const sessionId = await getOrCreateCartSessionId()
+  const [user, sessionId] = await Promise.all([
+    appAuth.getCurrentUser(),
+    getOrCreateCartSessionId(),
+  ])
   const cartDoc = await findActiveCartRecord(user?.id ?? null, sessionId)
 
   const billingAddress =

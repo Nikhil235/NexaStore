@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import { extractRelationId } from '@/access/roles'
 import { getPayloadClient } from '@/lib/payload'
 import { getCachedStoreSettings } from './cache'
+import { runInBackground } from './background'
 import { buildEmailStoreContext, sendTransactionalEmail } from './email'
 import {
   renderOrderConfirmationEmail,
@@ -256,14 +257,18 @@ export async function reconcilePaymentSucceeded(params: {
   expectedAmountPaise?: number | null
   expectedCurrency?: string | null
   metadata?: Record<string, unknown>
+  preloadedOrder?: Record<string, unknown>
+  preloadedPayment?: Record<string, unknown> | null
 }) {
   const payload = await getPayloadClient()
-  const order = (await payload.findByID({
-    collection: 'orders',
-    id: params.orderId,
-    overrideAccess: true,
-    depth: 0,
-  })) as unknown as Record<string, unknown>
+  const order =
+    params.preloadedOrder ??
+    ((await payload.findByID({
+      collection: 'orders',
+      id: params.orderId,
+      overrideAccess: true,
+      depth: 0,
+    })) as unknown as Record<string, unknown>)
 
   if (order.paymentStatus === 'paid') {
     return order
@@ -305,19 +310,24 @@ export async function reconcilePaymentSucceeded(params: {
     }
   }
 
-  // Ensure active reservations exist (e.g., if a delayed webhook captures after hold expiry)
-  const activeRes = await payload.find({
-    collection: 'stock-reservations',
-    overrideAccess: true,
-    depth: 0,
-    limit: 1,
-    where: {
-      and: [{ order: { equals: String(order.id) } }, { status: { equals: 'active' } }],
-    },
-  })
+  // Parallel read: active reservations (limit 100 so we don't re-query during commit), settings, and payment doc
+  const [activeRes, settings, paymentDoc] = await Promise.all([
+    payload.find({
+      collection: 'stock-reservations',
+      overrideAccess: true,
+      depth: 0,
+      limit: 100,
+      where: {
+        and: [{ order: { equals: String(order.id) } }, { status: { equals: 'active' } }],
+      },
+    }),
+    getCachedStoreSettings(),
+    params.preloadedPayment !== undefined
+      ? Promise.resolve(params.preloadedPayment)
+      : findMatchingPaymentDoc(String(order.id), params.providerPaymentIntentId),
+  ])
 
-  const settings = await getCachedStoreSettings()
-
+  let needsFreshReservationLookup = false
   if (activeRes.docs.length === 0 && Array.isArray(order.items) && order.items.length > 0) {
     const items = order.items as Array<Record<string, unknown>>
     const reReserved = await reserveStockForOrder({
@@ -341,9 +351,16 @@ export async function reconcilePaymentSucceeded(params: {
       throw new Error(reReserved.message)
     }
     await linkReservationsToOrder(reReserved.reservationIds, String(order.id))
+    needsFreshReservationLookup = true
   }
 
-  await commitOrderReservations(String(order.id), orderNumber)
+  await commitOrderReservations(
+    String(order.id),
+    orderNumber,
+    needsFreshReservationLookup
+      ? undefined
+      : (activeRes.docs as unknown as Array<Record<string, unknown>>),
+  )
 
   // Create/ensure fulfillment shipment record strictly after verified payment
   const existingShipment =
@@ -363,53 +380,22 @@ export async function reconcilePaymentSucceeded(params: {
       }
     : {}
 
-  const updatedOrder =
-    sqlClient && Object.keys(fulfillmentPatch).length === 0
-      ? ((await payload.findByID({
-          collection: 'orders',
-          id: String(order.id),
-          overrideAccess: true,
-          depth: 0,
-        })) as unknown as Record<string, unknown>)
-      : ((await payload.update({
-          collection: 'orders',
-          id: String(order.id),
-          overrideAccess: true,
-          data: {
-            status: 'confirmed',
-            paymentStatus: 'paid',
-            ...fulfillmentPatch,
-          },
-        })) as unknown as Record<string, unknown>)
-
-  const paymentDoc = await findMatchingPaymentDoc(String(order.id), params.providerPaymentIntentId)
   const existingMeta =
     paymentDoc?.metadata && typeof paymentDoc.metadata === 'object'
       ? (paymentDoc.metadata as Record<string, unknown>)
       : {}
 
-  if (paymentDoc) {
-    await payload.update({
-      collection: 'payments',
-      id: String(paymentDoc.id),
-      overrideAccess: true,
-      data: {
-        status: 'succeeded',
-        failureReason: null,
-        ...(params.gatewayPaymentId ? { gatewayPaymentId: params.gatewayPaymentId } : {}),
-        ...(params.metadata ? { metadata: { ...existingMeta, ...params.metadata } } : {}),
-      },
-    })
-  }
-
-  // Clear the originating cart now that payment has succeeded
   const paymentCartRel = paymentDoc ? extractRelationId(paymentDoc.cart) : null
+  const activeResCartRel = activeRes.docs[0]
+    ? extractRelationId((activeRes.docs[0] as unknown as Record<string, unknown>).cart)
+    : null
   let targetCartId =
     params.cartId ??
     (paymentCartRel ? String(paymentCartRel) : null) ??
-    (typeof existingMeta.cartId === 'string' && existingMeta.cartId ? existingMeta.cartId : null)
+    (typeof existingMeta.cartId === 'string' && existingMeta.cartId ? existingMeta.cartId : null) ??
+    (activeResCartRel ? String(activeResCartRel) : null)
 
-  if (!targetCartId) {
+  if (!targetCartId && needsFreshReservationLookup) {
     const resList = await payload.find({
       collection: 'stock-reservations',
       overrideAccess: true,
@@ -424,72 +410,126 @@ export async function reconcilePaymentSucceeded(params: {
     }
   }
 
-  if (targetCartId) {
-    try {
-      await payload.update({
-        collection: 'carts',
-        id: targetCartId,
+  const orderUpdatePromise =
+    sqlClient && Object.keys(fulfillmentPatch).length === 0
+      ? Promise.resolve({
+          ...order,
+          status: 'confirmed',
+          paymentStatus: 'paid',
+        } as Record<string, unknown>)
+      : (payload.update({
+          collection: 'orders',
+          id: String(order.id),
+          overrideAccess: true,
+          depth: 0,
+          data: {
+            status: 'confirmed',
+            paymentStatus: 'paid',
+            ...fulfillmentPatch,
+          },
+        }) as unknown as Promise<Record<string, unknown>>)
+
+  const paymentUpdatePromise = paymentDoc
+    ? payload.update({
+        collection: 'payments',
+        id: String(paymentDoc.id),
         overrideAccess: true,
+        depth: 0,
         data: {
-          items: [],
-          couponCode: null,
+          status: 'succeeded',
+          failureReason: null,
+          ...(params.gatewayPaymentId ? { gatewayPaymentId: params.gatewayPaymentId } : {}),
+          ...(params.metadata ? { metadata: { ...existingMeta, ...params.metadata } } : {}),
         },
       })
-    } catch {
-      // Cart may have already been removed or converted
-    }
-  }
+    : Promise.resolve()
 
-  // Increment coupon usage count if a coupon was applied
-  if (typeof order.couponCode === 'string' && order.couponCode) {
-    const couponRes = await payload.find({
-      collection: 'coupons',
-      overrideAccess: true,
-      limit: 1,
-      where: { code: { equals: order.couponCode } },
+  const cartClearPromise = targetCartId
+    ? payload
+        .update({
+          collection: 'carts',
+          id: targetCartId,
+          overrideAccess: true,
+          depth: 0,
+          data: {
+            items: [],
+            couponCode: null,
+          },
+        })
+        .catch(() => {})
+    : Promise.resolve()
+
+  const couponIncrementPromise =
+    typeof order.couponCode === 'string' && order.couponCode
+      ? sqlClient
+        ? sqlClient
+            .execute({
+              sql: `UPDATE coupons SET used_count = COALESCE(used_count, 0) + 1, updated_at = ? WHERE code = ?`,
+              args: [new Date().toISOString(), order.couponCode],
+            })
+            .catch(() => {})
+        : payload
+            .find({
+              collection: 'coupons',
+              overrideAccess: true,
+              depth: 0,
+              limit: 1,
+              where: { code: { equals: order.couponCode } },
+            })
+            .then(async (couponRes) => {
+              if (couponRes.docs[0]) {
+                const c = couponRes.docs[0] as unknown as Record<string, unknown>
+                await payload.update({
+                  collection: 'coupons',
+                  id: String(c.id),
+                  overrideAccess: true,
+                  depth: 0,
+                  data: { usedCount: Number(c.usedCount ?? 0) + 1 },
+                })
+              }
+            })
+      : Promise.resolve()
+
+  const [updatedOrder] = await Promise.all([
+    orderUpdatePromise,
+    paymentUpdatePromise,
+    cartClearPromise,
+    couponIncrementPromise,
+  ])
+
+  await runInBackground(async () => {
+    const storeCtx = await buildEmailStoreContext()
+    const renderedConfirmed = renderOrderConfirmationEmail(
+      updatedOrder as unknown as EmailOrderSnapshot,
+      storeCtx,
+      { isCod: false },
+    )
+    await sendTransactionalEmail({
+      to: String(updatedOrder.email || order.email),
+      subject: renderedConfirmed.subject,
+      html: renderedConfirmed.html,
+      text: renderedConfirmed.text,
+      idempotencyKey: `order-confirmed:${orderNumber}`,
+      eventType: 'order_confirmed',
+      orderNumber,
     })
-    if (couponRes.docs[0]) {
-      const c = couponRes.docs[0] as unknown as Record<string, unknown>
-      await payload.update({
-        collection: 'coupons',
-        id: String(c.id),
-        overrideAccess: true,
-        data: { usedCount: Number(c.usedCount ?? 0) + 1 },
+
+    const customerPhone = String(updatedOrder.phone || order.phone || '')
+    if (customerPhone) {
+      void sendWhatsAppMessage({
+        to: customerPhone,
+        templateKey: 'order_confirmed',
+        orderNumber,
+        dedupeKey: `wa-confirmed:${orderNumber}`,
+        text: `NexaStore: Order ${orderNumber} (${formatINR(Number(updatedOrder.grandTotal ?? order.grandTotal ?? 0))}) is confirmed!`,
       })
     }
-  }
-
-  const storeCtx = await buildEmailStoreContext()
-  const renderedConfirmed = renderOrderConfirmationEmail(
-    updatedOrder as unknown as EmailOrderSnapshot,
-    storeCtx,
-    { isCod: false },
-  )
-  await sendTransactionalEmail({
-    to: String(updatedOrder.email || order.email),
-    subject: renderedConfirmed.subject,
-    html: renderedConfirmed.html,
-    text: renderedConfirmed.text,
-    idempotencyKey: `order-confirmed:${orderNumber}`,
-    eventType: 'order_confirmed',
-    orderNumber,
-  })
-
-  const customerPhone = String(updatedOrder.phone || order.phone || '')
-  if (customerPhone) {
-    void sendWhatsAppMessage({
-      to: customerPhone,
-      templateKey: 'order_confirmed',
+    void sendMetaCapiPurchase({
       orderNumber,
-      dedupeKey: `wa-confirmed:${orderNumber}`,
-      text: `NexaStore: Order ${orderNumber} (${formatINR(Number(updatedOrder.grandTotal ?? order.grandTotal ?? 0))}) is confirmed!`,
+      email: String(updatedOrder.email || order.email || ''),
+      phone: customerPhone,
+      grandTotal: Number(updatedOrder.grandTotal ?? order.grandTotal ?? 0),
     })
-  }
-  void sendMetaCapiPurchase({
-    orderNumber,
-    email: String(updatedOrder.email || order.email || ''),
-    phone: customerPhone,
-    grandTotal: Number(updatedOrder.grandTotal ?? order.grandTotal ?? 0),
   })
 
   return updatedOrder

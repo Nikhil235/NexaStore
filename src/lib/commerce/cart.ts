@@ -197,6 +197,7 @@ export async function mergeGuestCartIntoUserCart(userId: string, sessionId: stri
       collection: 'carts',
       id: String(guestCart.id),
       overrideAccess: true,
+      depth: 0,
       data: { user: userId },
     })
     return
@@ -229,21 +230,25 @@ export async function mergeGuestCartIntoUserCart(userId: string, sessionId: stri
     })
   }
 
-  await payload.update({
-    collection: 'carts',
-    id: String(userCart.id),
-    overrideAccess: true,
-    data: {
-      items: Array.from(mergedMap.values()),
-      couponCode: (userCart.couponCode as string) || (guestCart.couponCode as string) || null,
-    },
-  })
-  await payload.update({
-    collection: 'carts',
-    id: String(guestCart.id),
-    overrideAccess: true,
-    data: { status: 'converted', items: [] },
-  })
+  await Promise.all([
+    payload.update({
+      collection: 'carts',
+      id: String(userCart.id),
+      overrideAccess: true,
+      depth: 0,
+      data: {
+        items: Array.from(mergedMap.values()),
+        couponCode: (userCart.couponCode as string) || (guestCart.couponCode as string) || null,
+      },
+    }),
+    payload.update({
+      collection: 'carts',
+      id: String(guestCart.id),
+      overrideAccess: true,
+      depth: 0,
+      data: { status: 'converted', items: [] },
+    }),
+  ])
 }
 
 export async function loadCouponByCode(code?: string | null): Promise<CouponCandidate | null> {

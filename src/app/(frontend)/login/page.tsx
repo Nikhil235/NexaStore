@@ -3,15 +3,15 @@
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { useStorefront } from '@/components/providers/storefront-provider'
+import { useStorefront, type PublicUser } from '@/components/providers/storefront-provider'
 
 function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect') || ''
-  const { refreshAuth, refreshCart } = useStorefront()
+  const { setAuthenticatedUser, refreshAuth, refreshCart } = useStorefront()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -46,15 +46,20 @@ function LoginForm() {
         toast.error(msg)
         return
       }
-      const signedUser = await refreshAuth()
-      await refreshCart()
+      let signedUser = (json?.data?.user as PublicUser | undefined) ?? null
+      if (signedUser) {
+        setAuthenticatedUser(signedUser)
+      } else {
+        signedUser = await refreshAuth()
+      }
+      void refreshCart()
       toast.success(`Welcome back, ${signedUser?.name || 'friend'}`)
-      if (redirectTo) {
+      if (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')) {
         router.push(redirectTo)
       } else if (signedUser && signedUser.role !== 'customer') {
         router.push('/dashboard')
       } else {
-        router.push('/account')
+        router.push('/')
       }
       router.refresh()
     } finally {
@@ -156,10 +161,19 @@ function LoginForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 text-xs font-medium text-canvas transition hover:opacity-90 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 text-xs font-medium text-canvas transition hover:opacity-90 disabled:opacity-75"
           >
-            {submitting ? 'Signing in…' : 'Sign In'}
-            <ArrowRight className="h-3.5 w-3.5" />
+            {submitting ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Verifying credentials…
+              </>
+            ) : (
+              <>
+                Sign In
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            )}
           </button>
         </form>
 

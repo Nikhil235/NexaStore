@@ -3,13 +3,13 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useStorefront } from '@/components/providers/storefront-provider'
+import { useStorefront, type PublicUser } from '@/components/providers/storefront-provider'
 
 export default function RegisterPage() {
   const router = useRouter()
-  const { refreshAuth, refreshCart } = useStorefront()
+  const { setAuthenticatedUser, refreshAuth, refreshCart } = useStorefront()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -38,10 +38,15 @@ export default function RegisterPage() {
         toast.error(msg)
         return
       }
-      await refreshAuth()
-      await refreshCart()
+      const createdUser = (json?.data?.user as PublicUser | undefined) ?? null
+      if (createdUser) {
+        setAuthenticatedUser(createdUser)
+      } else {
+        await refreshAuth()
+      }
+      void refreshCart()
       toast.success('Account created! Check your inbox to verify your email.')
-      router.push('/account')
+      router.push('/')
       router.refresh()
     } finally {
       setSubmitting(false)
@@ -145,10 +150,19 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 text-xs font-medium text-canvas transition hover:opacity-90 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3 text-xs font-medium text-canvas transition hover:opacity-90 disabled:opacity-75"
           >
-            {submitting ? 'Creating account…' : 'Create Account'}
-            <ArrowRight className="h-3.5 w-3.5" />
+            {submitting ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Creating account…
+              </>
+            ) : (
+              <>
+                Create Account
+                <ArrowRight className="h-3.5 w-3.5" />
+              </>
+            )}
           </button>
         </form>
 

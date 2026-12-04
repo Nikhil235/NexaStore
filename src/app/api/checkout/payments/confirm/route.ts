@@ -17,8 +17,6 @@ export async function POST(request: Request) {
     return apiError('DEMO_PAYMENTS_DISABLED', 'Demo payment confirmation is disabled.', 403)
   }
 
-  const user = await appAuth.getCurrentUser()
-
   const parsedBody = await parseJsonBody(request)
   if (!parsedBody.ok) return parsedBody.response
 
@@ -28,13 +26,16 @@ export async function POST(request: Request) {
   }
 
   const payload = await getPayloadClient()
-  const orderRes = await payload.find({
-    collection: 'orders',
-    overrideAccess: true,
-    depth: 0,
-    limit: 1,
-    where: { orderNumber: { equals: validation.data.orderNumber } },
-  })
+  const [user, orderRes] = await Promise.all([
+    appAuth.getCurrentUser(),
+    payload.find({
+      collection: 'orders',
+      overrideAccess: true,
+      depth: 0,
+      limit: 1,
+      where: { orderNumber: { equals: validation.data.orderNumber } },
+    }),
+  ])
 
   const order = orderRes.docs[0] as unknown as Record<string, unknown> | undefined
   if (!order) {
@@ -114,6 +115,8 @@ export async function POST(request: Request) {
 
   const updated = await reconcilePaymentSucceeded({
     orderId: String(order.id),
+    preloadedOrder: order,
+    preloadedPayment: latestPayment,
     metadata: {
       upiId: validation.data.upiId ?? null,
       cardLast4: validation.data.cardLast4 ?? null,

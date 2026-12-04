@@ -10,6 +10,7 @@ import {
   ChevronDown,
   CreditCard,
   Landmark,
+  Loader2,
   Lock,
   ShieldCheck,
   Smartphone,
@@ -45,7 +46,7 @@ function CheckoutContent() {
   const searchParams = useSearchParams()
   const retryOrderParam = searchParams.get('retryOrder')?.trim().toUpperCase() || ''
   const retryEmailParam = searchParams.get('email')?.trim() || ''
-  const { user, cart, cartLoading, refreshCart, applyCoupon, removeCoupon } = useStorefront()
+  const { user, cart, cartLoading, clearCartOptimistic, refreshCart, applyCoupon, removeCoupon } = useStorefront()
 
   const [shippingMethod, setShippingMethod] = useState<'standard' | 'express'>('standard')
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking' | 'cod'>('upi')
@@ -415,7 +416,8 @@ function CheckoutContent() {
             return
           }
           setFailedGatewayOrder(null)
-          await refreshCart()
+          clearCartOptimistic()
+          void refreshCart()
           toast.success(`Payment verified! Order ${orderNumber} confirmed.`)
           router.push(`/order-confirmation/${orderNumber}?email=${encodeURIComponent(email)}`)
         } finally {
@@ -566,7 +568,8 @@ function CheckoutContent() {
       const checkoutCfg = json.data.checkout as ClientCheckoutPayload | null
 
       if (paymentMethod === 'cod' || order.paymentStatus === 'paid') {
-        await refreshCart()
+        clearCartOptimistic()
+        void refreshCart()
         trackEcommerceEvent('purchase', {
           currency: 'INR',
           value: Number(order.grandTotal ?? 0),
@@ -627,7 +630,8 @@ function CheckoutContent() {
       if (outcome === 'fail') {
         toast.error('Payment failed — reserved stock released. You may retry on the order page.')
       } else {
-        await refreshCart()
+        clearCartOptimistic()
+        void refreshCart()
         toast.success(`Payment verified! Order ${pendingOrder.orderNumber} confirmed.`)
       }
       router.push(
@@ -1529,16 +1533,23 @@ function CheckoutContent() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-sm font-medium text-canvas transition hover:opacity-90 disabled:opacity-50"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-sm font-medium text-canvas transition hover:opacity-90 disabled:opacity-75"
             >
-              <ShieldCheck className="h-4 w-4" />
-              {submitting
-                ? 'Reserving Stock & Creating Order…'
-                : paymentMethod === 'cod'
-                  ? `Confirm COD Order · ${formatINR(checkoutTotals.netPayable)}`
-                  : checkoutTotals.netPayable === 0
-                    ? `Complete Order · ${formatINR(0)}`
-                    : `Pay ${formatINR(checkoutTotals.netPayable)} Securely`}
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Creating your order…
+                </>
+              ) : (
+                <>
+                  <ShieldCheck className="h-4 w-4" />
+                  {paymentMethod === 'cod'
+                    ? `Confirm COD Order · ${formatINR(checkoutTotals.netPayable)}`
+                    : checkoutTotals.netPayable === 0
+                      ? `Complete Order · ${formatINR(0)}`
+                      : `Pay ${formatINR(checkoutTotals.netPayable)} Securely`}
+                </>
+              )}
             </button>
             <p className="mt-3 text-center text-[11px] text-muted">
               Encrypted Checkout · 14-Day Returns · Instant GST Tax Invoice
@@ -1605,10 +1616,19 @@ function CheckoutContent() {
                 type="button"
                 disabled={confirmingPayment}
                 onClick={() => void handleConfirmTestPayment('succeed')}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-sage py-3 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-sage py-3 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-75"
               >
-                <CheckCircle2 className="h-4 w-4" />
-                {confirmingPayment ? 'Confirming…' : 'Simulate Successful Payment'}
+                {confirmingPayment ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Confirming payment…
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4" />
+                    Simulate Successful Payment
+                  </>
+                )}
               </button>
               <button
                 type="button"

@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import { extractRelationId } from '@/access/roles'
 import { getPayloadClient } from '@/lib/payload'
 import { getCachedStoreSettings } from './cache'
+import { runInBackground } from './background'
 import { hydrateCart } from './cart'
 import { buildEmailStoreContext, sendTransactionalEmail } from './email'
 import { renderOrderConfirmationEmail, type EmailOrderSnapshot } from './email-templates'
@@ -151,14 +152,26 @@ export async function createCheckoutOrder(params: {
 }) {
   const payload = await getPayloadClient()
 
-  // 1. Idempotency check: prevent duplicate orders from retries / double-clicks
-  const existingByKey = await payload.find({
-    collection: 'orders',
-    overrideAccess: true,
-    depth: 0,
-    limit: 1,
-    where: { idempotencyKey: { equals: params.idempotencyKey } },
-  })
+  // 1 & 2. Parallel idempotency check, cached settings, cart hydration & order number generation
+  const [existingByKey, settings, hydratedInitialCart, initialIds] = await Promise.all([
+    payload.find({
+      collection: 'orders',
+      overrideAccess: true,
+      depth: 0,
+      limit: 1,
+      where: { idempotencyKey: { equals: params.idempotencyKey } },
+    }),
+    getCachedStoreSettings(),
+    hydrateCart(params.cartDoc, {
+      shippingState: params.shippingAddress.state,
+      pincode: params.shippingAddress.pincode,
+      shippingMethod: params.shippingMethod,
+      paymentMethod: params.paymentMethod,
+      overrideCouponCode: params.couponCode !== undefined ? params.couponCode : undefined,
+    }),
+    generateNextOrderIdentifiers(),
+  ])
+
   if (existingByKey.docs[0]) {
     const existingOrder = existingByKey.docs[0] as unknown as Record<string, unknown>
     const paymentRes = await payload.find({
@@ -179,8 +192,6 @@ export async function createCheckoutOrder(params: {
     }
   }
 
-  // 2. Hydrate live cart + validate pincode serviceability + recompute GST/shipping/COD/coupon quote
-  const settings = await getCachedStoreSettings()
   if (!params.userId && !settings.allowGuestCheckout) {
     return {
       ok: false as const,
@@ -200,13 +211,7 @@ export async function createCheckoutOrder(params: {
     }
   }
 
-  const cart = await hydrateCart(params.cartDoc, {
-    shippingState: params.shippingAddress.state,
-    pincode: params.shippingAddress.pincode,
-    shippingMethod: params.shippingMethod,
-    paymentMethod: params.paymentMethod,
-    overrideCouponCode: params.couponCode !== undefined ? params.couponCode : undefined,
-  })
+  const cart = hydratedInitialCart
 
   if (cart.items.length === 0) {
     return {
@@ -329,11 +334,12 @@ export async function createCheckoutOrder(params: {
   const isPaidByCredits = !isCod && remainingPayable === 0
 
   // 3. Reserve stock optimistically with TTL before writing order & creating Razorpay order
-  const { orderNumber, invoiceNumber } = await generateNextOrderIdentifiers()
+  const { orderNumber, invoiceNumber } = initialIds
   const reserveResult = await reserveStockForOrder({
     orderNumber,
     cartId: cart.id,
     ttlMinutes: settings.reservationTtlMinutes,
+    skipExpiredCleanup: true,
     items: cart.items.map((i) => ({
       variantId: i.variantId,
       productId: i.productId,
@@ -413,6 +419,7 @@ export async function createCheckoutOrder(params: {
   const order = (await payload.create({
     collection: 'orders',
     overrideAccess: true,
+    depth: 0,
     data: {
       orderNumber,
       invoiceNumber,
@@ -485,11 +492,10 @@ export async function createCheckoutOrder(params: {
     },
   })) as unknown as Record<string, unknown>
 
-  await linkReservationsToOrder(reserveResult.reservationIds, String(order.id))
-
-  // 5. Initialize payment intent (Razorpay / Stripe / Demo adapter / COD)
+  // 5. Link reservations & initialize payment intent in parallel
   let gateway: Awaited<ReturnType<typeof initializeGatewayPayment>>
   if (isPaidByCredits) {
+    await linkReservationsToOrder(reserveResult.reservationIds, String(order.id))
     gateway = {
       provider: 'demo_gateway',
       providerPaymentIntentId: `credit_${orderNumber.toLowerCase()}`,
@@ -497,32 +503,35 @@ export async function createCheckoutOrder(params: {
     }
   } else {
     try {
-      gateway = await initializeGatewayPayment({
-        orderId: String(order.id),
-        orderNumber,
-        amountInr: remainingPayable,
-        method: params.paymentMethod,
-        email: params.email,
-        idempotencyKey: params.idempotencyKey,
-        receipt: orderNumber,
-        preferredProvider: params.preferredProvider,
-      })
+      const [, initGateway] = await Promise.all([
+        linkReservationsToOrder(reserveResult.reservationIds, String(order.id)),
+        initializeGatewayPayment({
+          orderId: String(order.id),
+          orderNumber,
+          amountInr: remainingPayable,
+          method: params.paymentMethod,
+          email: params.email,
+          idempotencyKey: params.idempotencyKey,
+          receipt: orderNumber,
+          preferredProvider: params.preferredProvider,
+        }),
+      ])
+      gateway = initGateway
     } catch (err) {
-      await releaseOrderReservations(
-        String(order.id),
-        orderNumber,
-        'Payment gateway initialization failed; stock reservation released.',
-      )
-      await restoreOrderCredits(String(order.id), 'Gateway initialization failed')
-      await payload.update({
-        collection: 'orders',
-        id: String(order.id),
-        overrideAccess: true,
-        data: {
-          status: 'cancelled',
-          paymentStatus: 'failed',
-        },
-      })
+      await Promise.all([
+        releaseReservationIds(reserveResult.reservationIds),
+        restoreOrderCredits(String(order.id), 'Gateway initialization failed'),
+        payload.update({
+          collection: 'orders',
+          id: String(order.id),
+          overrideAccess: true,
+          depth: 0,
+          data: {
+            status: 'cancelled',
+            paymentStatus: 'failed',
+          },
+        }),
+      ])
       return {
         ok: false as const,
         status: 502,
@@ -535,6 +544,7 @@ export async function createCheckoutOrder(params: {
   const payment = (await payload.create({
     collection: 'payments',
     overrideAccess: true,
+    depth: 0,
     data: {
       order: String(order.id),
       cart: cart.id,
@@ -557,61 +567,74 @@ export async function createCheckoutOrder(params: {
 
   // 6. For COD or 100%-credit orders: commit stock immediately, increment coupon usage, and clear active cart
   if (isCod || isPaidByCredits) {
-    await commitOrderReservations(String(order.id), orderNumber)
-    if (cart.quote.couponCode) {
-      const couponRes = await payload.find({
-        collection: 'coupons',
+    const couponPromise = cart.quote.couponCode
+      ? payload
+          .find({
+            collection: 'coupons',
+            overrideAccess: true,
+            depth: 0,
+            limit: 1,
+            where: { code: { equals: cart.quote.couponCode } },
+          })
+          .then(async (couponRes) => {
+            if (couponRes.docs[0]) {
+              const c = couponRes.docs[0] as unknown as Record<string, unknown>
+              await payload.update({
+                collection: 'coupons',
+                id: String(c.id),
+                overrideAccess: true,
+                depth: 0,
+                data: { usedCount: Number(c.usedCount ?? 0) + 1 },
+              })
+            }
+          })
+      : Promise.resolve()
+
+    await Promise.all([
+      commitOrderReservations(String(order.id), orderNumber),
+      couponPromise,
+      payload.update({
+        collection: 'carts',
+        id: cart.id,
         overrideAccess: true,
-        limit: 1,
-        where: { code: { equals: cart.quote.couponCode } },
+        depth: 0,
+        data: {
+          items: [],
+          couponCode: null,
+          status: 'converted',
+        },
+      }),
+    ])
+
+    await runInBackground(async () => {
+      const storeCtx = await buildEmailStoreContext()
+      const renderedCod = renderOrderConfirmationEmail(
+        order as unknown as EmailOrderSnapshot,
+        storeCtx,
+        { isCod },
+      )
+      await sendTransactionalEmail({
+        to: params.email,
+        subject: renderedCod.subject,
+        html: renderedCod.html,
+        text: renderedCod.text,
+        idempotencyKey: `order-confirmed:${orderNumber}`,
+        eventType: 'order_confirmed',
+        orderNumber,
       })
-      if (couponRes.docs[0]) {
-        const c = couponRes.docs[0] as unknown as Record<string, unknown>
-        await payload.update({
-          collection: 'coupons',
-          id: String(c.id),
-          overrideAccess: true,
-          data: { usedCount: Number(c.usedCount ?? 0) + 1 },
-        })
-      }
-    }
-    const storeCtx = await buildEmailStoreContext()
-    const renderedCod = renderOrderConfirmationEmail(
-      order as unknown as EmailOrderSnapshot,
-      storeCtx,
-      { isCod },
-    )
-    await sendTransactionalEmail({
-      to: params.email,
-      subject: renderedCod.subject,
-      html: renderedCod.html,
-      text: renderedCod.text,
-      idempotencyKey: `order-confirmed:${orderNumber}`,
-      eventType: 'order_confirmed',
-      orderNumber,
-    })
-    void sendWhatsAppMessage({
-      to: params.phone,
-      templateKey: 'order_confirmed',
-      orderNumber,
-      dedupeKey: `wa-confirmed:${orderNumber}`,
-      text: `NexaStore: ${isCod ? 'COD ' : ''}Order ${orderNumber} (${formatINR(remainingPayable)}) confirmed!`,
-    })
-    void sendMetaCapiPurchase({
-      orderNumber,
-      email: params.email,
-      phone: params.phone,
-      grandTotal: remainingPayable,
-    })
-    await payload.update({
-      collection: 'carts',
-      id: cart.id,
-      overrideAccess: true,
-      data: {
-        items: [],
-        couponCode: null,
-        status: 'converted',
-      },
+      void sendWhatsAppMessage({
+        to: params.phone,
+        templateKey: 'order_confirmed',
+        orderNumber,
+        dedupeKey: `wa-confirmed:${orderNumber}`,
+        text: `NexaStore: ${isCod ? 'COD ' : ''}Order ${orderNumber} (${formatINR(remainingPayable)}) confirmed!`,
+      })
+      void sendMetaCapiPurchase({
+        orderNumber,
+        email: params.email,
+        phone: params.phone,
+        grandTotal: remainingPayable,
+      })
     })
   }
 

@@ -3,6 +3,7 @@ import crypto from 'crypto'
 import { extractRelationId } from '@/access/roles'
 import { CACHE_TAGS, safeRevalidatePath, safeRevalidateTag } from '@/hooks/revalidate'
 import { getPayloadClient } from '@/lib/payload'
+import { runInBackground } from './background'
 import { restoreOrderCredits } from './credits'
 import { getRawSqlClient, type RawSqlClient } from './sql-client'
 
@@ -219,26 +220,85 @@ export async function releaseExpiredReservationsThrottled(ttlMs = 30_000): Promi
   return inFlightReservationCleanup
 }
 
+async function loadVariantsByIds(
+  payload: Awaited<ReturnType<typeof getPayloadClient>>,
+  variantIds: string[],
+): Promise<Map<string, Record<string, unknown>>> {
+  const uniqueIds = Array.from(new Set(variantIds.filter(Boolean)))
+  const variantMap = new Map<string, Record<string, unknown>>()
+  if (uniqueIds.length === 0) return variantMap
+
+  if (uniqueIds.length === 1) {
+    const doc = (await payload
+      .findByID({
+        collection: 'product-variants',
+        id: uniqueIds[0],
+        overrideAccess: true,
+        depth: 0,
+      })
+      .catch(() => null)) as Record<string, unknown> | null
+    if (doc) variantMap.set(String(doc.id ?? uniqueIds[0]), doc)
+    return variantMap
+  }
+
+  const variantsRes = await payload.find({
+    collection: 'product-variants',
+    overrideAccess: true,
+    depth: 0,
+    limit: uniqueIds.length,
+    where: { id: { in: uniqueIds } },
+  })
+  for (const doc of variantsRes.docs as unknown as Array<Record<string, unknown>>) {
+    variantMap.set(String(doc.id), doc)
+  }
+
+  const missingIds = uniqueIds.filter((id) => !variantMap.has(id))
+  if (missingIds.length > 0) {
+    const fallbackDocs = await Promise.all(
+      missingIds.map((id) =>
+        payload
+          .findByID({
+            collection: 'product-variants',
+            id,
+            overrideAccess: true,
+            depth: 0,
+          })
+          .catch(() => null),
+      ),
+    )
+    for (let idx = 0; idx < missingIds.length; idx += 1) {
+      const doc = fallbackDocs[idx] as Record<string, unknown> | null
+      if (doc) variantMap.set(String(doc.id ?? missingIds[idx]), doc)
+    }
+  }
+
+  return variantMap
+}
+
 export async function reserveStockForOrder(params: {
   orderId?: string
   orderNumber: string
   cartId?: string
   items: Array<{ variantId: string; productId: string; quantity: number; sku: string }>
   ttlMinutes: number
+  skipExpiredCleanup?: boolean
 }): Promise<{ ok: true; reservationIds: string[] } | { ok: false; message: string }> {
-  await releaseExpiredReservations()
+  if (!params.skipExpiredCleanup) {
+    await releaseExpiredReservationsThrottled()
+  }
   const payload = await getPayloadClient()
   const sqlClient = getRawSqlClient(payload)
   const expiresAt = new Date(Date.now() + params.ttlMinutes * 60 * 1000).toISOString()
   const created: Array<{ reservationId: string; variantId: string; productId: string; quantity: number }> = []
+  const touchedProductIds = new Set<string>()
+
+  const variantMap = await loadVariantsByIds(
+    payload,
+    params.items.map((i) => i.variantId),
+  )
 
   for (const item of params.items) {
-    const variant = (await payload.findByID({
-      collection: 'product-variants',
-      id: item.variantId,
-      overrideAccess: true,
-      depth: 0,
-    })) as unknown as Record<string, unknown> | null
+    const variant = variantMap.get(item.variantId) ?? null
 
     if (!variant || variant.isActive === false) {
       await rollbackReservations(created)
@@ -272,7 +332,7 @@ export async function reserveStockForOrder(params: {
           message: `Insufficient stock for ${item.sku}. Only ${latestAvailable} unit(s) available right now.`,
         }
       }
-      await syncProductStockAfterRawSql(payload, item.productId)
+      if (item.productId) touchedProductIds.add(item.productId)
     } else {
       if (available < item.quantity) {
         await rollbackReservations(created)
@@ -285,41 +345,47 @@ export async function reserveStockForOrder(params: {
         collection: 'product-variants',
         id: item.variantId,
         overrideAccess: true,
+        depth: 0,
         data: {
           reservedStock: reserved + item.quantity,
         },
       })
+      // Keep local variant map accurate if duplicate variants appear in items
+      variant.reservedStock = reserved + item.quantity
     }
 
     const reservationKey = `res_${params.orderNumber}_${item.sku}_${crypto.randomBytes(4).toString('hex')}`
-    const resDoc = await payload.create({
-      collection: 'stock-reservations',
-      overrideAccess: true,
-      data: {
-        reservationKey,
-        variant: item.variantId,
-        ...(params.cartId ? { cart: params.cartId } : {}),
-        ...(params.orderId ? { order: params.orderId } : {}),
-        quantity: item.quantity,
-        status: 'active',
-        expiresAt,
-      },
-    })
-
-    await payload.create({
-      collection: 'inventory-movements',
-      overrideAccess: true,
-      data: {
-        variant: item.variantId,
-        product: item.productId,
-        changeQuantity: 0,
-        previousStock: stock,
-        newStock: stock,
-        reason: 'checkout_reservation',
-        referenceId: params.orderNumber,
-        note: `Reserved ${item.quantity} unit(s) for ${params.ttlMinutes}m checkout hold`,
-      },
-    })
+    const [resDoc] = await Promise.all([
+      payload.create({
+        collection: 'stock-reservations',
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          reservationKey,
+          variant: item.variantId,
+          ...(params.cartId ? { cart: params.cartId } : {}),
+          ...(params.orderId ? { order: params.orderId } : {}),
+          quantity: item.quantity,
+          status: 'active',
+          expiresAt,
+        },
+      }),
+      payload.create({
+        collection: 'inventory-movements',
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          variant: item.variantId,
+          product: item.productId,
+          changeQuantity: 0,
+          previousStock: stock,
+          newStock: stock,
+          reason: 'checkout_reservation',
+          referenceId: params.orderNumber,
+          note: `Reserved ${item.quantity} unit(s) for ${params.ttlMinutes}m checkout hold`,
+        },
+      }),
+    ])
 
     created.push({
       reservationId: String(resDoc.id),
@@ -327,6 +393,13 @@ export async function reserveStockForOrder(params: {
       productId: item.productId,
       quantity: item.quantity,
     })
+  }
+
+  if (touchedProductIds.size > 0) {
+    const productIdsToSync = Array.from(touchedProductIds)
+    await runInBackground(() =>
+      Promise.all(productIdsToSync.map((pid) => syncProductStockAfterRawSql(payload, pid))),
+    )
   }
 
   return { ok: true, reservationIds: created.map((c) => c.reservationId) }
@@ -398,91 +471,123 @@ export async function releaseReservationIds(reservationIds: string[]) {
 }
 
 export async function linkReservationsToOrder(reservationIds: string[], orderId: string) {
+  if (reservationIds.length === 0) return
   const payload = await getPayloadClient()
-  for (const id of reservationIds) {
-    await payload.update({
-      collection: 'stock-reservations',
-      id,
-      overrideAccess: true,
-      data: { order: orderId },
-    })
-  }
+  await Promise.all(
+    reservationIds.map((id) =>
+      payload.update({
+        collection: 'stock-reservations',
+        id,
+        overrideAccess: true,
+        depth: 0,
+        data: { order: orderId },
+      }),
+    ),
+  )
 }
 
-export async function commitOrderReservations(orderId: string, orderNumber: string) {
+export async function commitOrderReservations(
+  orderId: string,
+  orderNumber: string,
+  preloadedActiveReservations?: Array<Record<string, unknown>>,
+) {
   const payload = await getPayloadClient()
   const sqlClient = getRawSqlClient(payload)
-  const active = await payload.find({
-    collection: 'stock-reservations',
-    overrideAccess: true,
-    depth: 0,
-    limit: 100,
-    where: {
-      and: [
-        { order: { equals: orderId } },
-        { status: { equals: 'active' } },
-      ],
-    },
-  })
-
-  for (const resDoc of active.docs as unknown as Array<Record<string, unknown>>) {
-    const reservationId = String(resDoc.id)
-    const variantId = String(extractRelationId(resDoc.variant) ?? '')
-    const qty = Number(resDoc.quantity ?? 0)
-    if (!variantId || qty <= 0) continue
-
-    const claimed = await claimReservationAtomically(payload, reservationId, 'committed')
-    if (!claimed) continue
-
-    const v = (await payload.findByID({
-      collection: 'product-variants',
-      id: variantId,
-      overrideAccess: true,
-      depth: 0,
-    })) as unknown as Record<string, unknown>
-
-    const prevStock = Number(v.stock ?? 0)
-    const prevReserved = Number(v.reservedStock ?? 0)
-    const nextStock = Math.max(0, prevStock - qty)
-    const nextReserved = Math.max(0, prevReserved - qty)
-    const productId = String(extractRelationId(v.product) ?? '')
-
-    if (sqlClient) {
-      await sqlClient.execute({
-        sql: `UPDATE product_variants
-              SET stock = GREATEST(0, COALESCE(stock, 0) - ?),
-                  reserved_stock = GREATEST(0, COALESCE(reserved_stock, 0) - ?),
-                  updated_at = ?
-              WHERE id = ?`,
-        args: [qty, qty, new Date().toISOString(), variantId],
-      })
-      await syncProductStockAfterRawSql(payload, productId)
-    } else {
-      await payload.update({
-        collection: 'product-variants',
-        id: variantId,
+  const activeDocs =
+    preloadedActiveReservations ??
+    ((
+      await payload.find({
+        collection: 'stock-reservations',
         overrideAccess: true,
-        data: {
-          stock: nextStock,
-          reservedStock: nextReserved,
+        depth: 0,
+        limit: 100,
+        where: {
+          and: [
+            { order: { equals: orderId } },
+            { status: { equals: 'active' } },
+          ],
         },
       })
-    }
+    ).docs as unknown as Array<Record<string, unknown>>)
 
-    await payload.create({
-      collection: 'inventory-movements',
-      overrideAccess: true,
-      data: {
-        variant: variantId,
-        product: productId,
-        changeQuantity: -qty,
-        previousStock: prevStock,
-        newStock: nextStock,
-        reason: 'order_paid',
-        referenceId: orderNumber,
-        note: `Committed ${qty} unit(s) for confirmed order ${orderNumber}`,
-      },
-    })
+  if (activeDocs.length === 0) return
+
+  const variantMap = await loadVariantsByIds(
+    payload,
+    activeDocs.map((d) => String(extractRelationId(d.variant) ?? '')),
+  )
+
+  const touchedProductIds = new Set<string>()
+  const nowIso = new Date().toISOString()
+
+  await Promise.all(
+    activeDocs.map(async (resDoc) => {
+      const reservationId = String(resDoc.id)
+      const variantId = String(extractRelationId(resDoc.variant) ?? '')
+      const qty = Number(resDoc.quantity ?? 0)
+      if (!variantId || qty <= 0) return
+
+      const claimed = await claimReservationAtomically(payload, reservationId, 'committed')
+      if (!claimed) return
+
+      const v = variantMap.get(variantId)
+      if (!v) return
+
+      const prevStock = Number(v.stock ?? 0)
+      const prevReserved = Number(v.reservedStock ?? 0)
+      const nextStock = Math.max(0, prevStock - qty)
+      const nextReserved = Math.max(0, prevReserved - qty)
+      const productId = String(extractRelationId(v.product) ?? '')
+
+      const stockPromise = sqlClient
+        ? sqlClient
+            .execute({
+              sql: `UPDATE product_variants
+                    SET stock = GREATEST(0, COALESCE(stock, 0) - ?),
+                        reserved_stock = GREATEST(0, COALESCE(reserved_stock, 0) - ?),
+                        updated_at = ?
+                    WHERE id = ?`,
+              args: [qty, qty, nowIso, variantId],
+            })
+            .then(() => {
+              if (productId) touchedProductIds.add(productId)
+            })
+        : payload.update({
+            collection: 'product-variants',
+            id: variantId,
+            overrideAccess: true,
+            depth: 0,
+            data: {
+              stock: nextStock,
+              reservedStock: nextReserved,
+            },
+          })
+
+      const movementPromise = payload.create({
+        collection: 'inventory-movements',
+        overrideAccess: true,
+        depth: 0,
+        data: {
+          variant: variantId,
+          product: productId,
+          changeQuantity: -qty,
+          previousStock: prevStock,
+          newStock: nextStock,
+          reason: 'order_paid',
+          referenceId: orderNumber,
+          note: `Committed ${qty} unit(s) for confirmed order ${orderNumber}`,
+        },
+      })
+
+      await Promise.all([stockPromise, movementPromise])
+    }),
+  )
+
+  if (touchedProductIds.size > 0) {
+    const productIdsToSync = Array.from(touchedProductIds)
+    await runInBackground(() =>
+      Promise.all(productIdsToSync.map((pid) => syncProductStockAfterRawSql(payload, pid))),
+    )
   }
 }
 

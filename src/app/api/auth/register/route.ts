@@ -4,6 +4,7 @@ import { getPayloadClient } from '@/lib/payload'
 import { registerSchema } from '@/lib/validation/schemas'
 import { checkRateLimit, getClientIp } from '@/lib/commerce/rate-limit'
 import { CART_SESSION_COOKIE, mergeGuestCartIntoUserCart } from '@/lib/commerce/cart'
+import { runInBackground } from '@/lib/commerce/background'
 import { dispatchVerificationEmail } from '@/lib/commerce/email-verification'
 import { cookies } from 'next/headers'
 
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
   const existing = await payload.find({
     collection: 'users',
     overrideAccess: true,
+    depth: 0,
     limit: 1,
     where: { email: { equals: email } },
   })
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
   const createdUser = await payload.create({
     collection: 'users',
     overrideAccess: true,
+    depth: 0,
     data: {
       name,
       email,
@@ -52,21 +55,20 @@ export async function POST(request: Request) {
     },
   })
 
+  let requestOrigin = ''
   try {
-    let requestOrigin = ''
-    try {
-      requestOrigin = new URL(request.url).origin
-    } catch {
-      requestOrigin = ''
-    }
-    await dispatchVerificationEmail({
+    requestOrigin = new URL(request.url).origin
+  } catch {
+    requestOrigin = ''
+  }
+
+  await runInBackground(() =>
+    dispatchVerificationEmail({
       userId: String(createdUser.id),
       email,
       requestOrigin,
-    })
-  } catch {
-    // Non-fatal: registration must succeed even if email dispatch fails
-  }
+    }),
+  )
 
   const { user } = await appAuth.login(email, password)
   const guestCartSession = (await cookies()).get(CART_SESSION_COOKIE)?.value
