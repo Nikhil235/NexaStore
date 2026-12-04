@@ -63,9 +63,17 @@ export async function POST(request: Request) {
     return apiError('FORBIDDEN', 'You do not have permission to retry payment for this order.', 403)
   }
 
+  const headerProvider = request.headers.get('x-qa-provider')?.trim()
+  const cookieHeader = request.headers.get('cookie') || ''
+  const cookieMatch = /(?:^|;\s*)nx_qa_provider=(razorpay|demo_gateway)\b/.exec(cookieHeader)
+  const rawQaProvider = headerProvider || cookieMatch?.[1]
+  const preferredProvider =
+    rawQaProvider === 'razorpay' || rawQaProvider === 'demo_gateway' ? rawQaProvider : undefined
+
   const result = await retryCheckoutPayment({
     orderId: String(order.id),
     idempotencyKey,
+    preferredProvider,
   })
 
   if (!result.ok) {

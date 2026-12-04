@@ -14,6 +14,22 @@ const nextConfig: NextConfig = {
       '.mjs': ['.mts', '.mjs'],
     }
 
+    if (process.env.QA_E2E_ISOLATED === 'true') {
+      webpackConfig.watchOptions = {
+        ...webpackConfig.watchOptions,
+        ignored: [
+          '**/node_modules/**',
+          '**/.git/**',
+          '**/.next/**',
+          '**/.tmp/**',
+          '**/tests/**',
+          '**/test-results/**',
+          '**/playwright-report/**',
+          '**/media/**',
+        ],
+      }
+    }
+
     return webpackConfig
   },
   turbopack: {

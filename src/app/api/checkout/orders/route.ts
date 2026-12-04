@@ -41,6 +41,13 @@ export async function POST(request: Request) {
       ? data.shippingAddress
       : data.billingAddress
 
+  const headerProvider = request.headers.get('x-qa-provider')?.trim()
+  const cookieHeader = request.headers.get('cookie') || ''
+  const cookieMatch = /(?:^|;\s*)nx_qa_provider=(razorpay|demo_gateway)\b/.exec(cookieHeader)
+  const rawQaProvider = headerProvider || cookieMatch?.[1]
+  const preferredProvider =
+    rawQaProvider === 'razorpay' || rawQaProvider === 'demo_gateway' ? rawQaProvider : undefined
+
   const result = await createCheckoutOrder({
     cartDoc,
     userId: user?.id ?? null,
@@ -57,6 +64,7 @@ export async function POST(request: Request) {
     giftCardCode: data.giftCardCode,
     codOtpCode: data.codOtpCode,
     codOtpToken: data.codOtpToken,
+    preferredProvider,
     attribution: data.attribution,
   })
 

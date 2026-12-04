@@ -12,6 +12,11 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
-    include: ['src/**/*.test.ts'],
+    include: [
+      'src/**/*.test.ts',
+      'tests/unit/**/*.test.ts',
+      'tests/api/**/*.test.ts',
+      'tests/payment/**/*.test.ts',
+    ],
   },
 })

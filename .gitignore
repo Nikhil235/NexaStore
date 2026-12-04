@@ -31,3 +31,7 @@ logs/
 /.opencode-skills/
 
 .env*
+.tmp/
+tests/.auth/
+playwright-report/
+test-results/

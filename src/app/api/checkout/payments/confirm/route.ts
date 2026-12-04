@@ -18,9 +18,6 @@ export async function POST(request: Request) {
   }
 
   const user = await appAuth.getCurrentUser()
-  if (!user) {
-    return apiError('UNAUTHORIZED', 'Sign in to confirm payment.', 401)
-  }
 
   const parsedBody = await parseJsonBody(request)
   if (!parsedBody.ok) return parsedBody.response
@@ -46,13 +43,21 @@ export async function POST(request: Request) {
 
   const ownerId = extractRelationId(order.user)
   const orderEmail = String(order.email ?? '').toLowerCase()
-  const isStaff = isStaffRole(user.role)
+  const isStaff = isStaffRole(user?.role)
   const isOwner = Boolean(
-    (ownerId && String(ownerId) === String(user.id)) ||
-      user.email.toLowerCase() === orderEmail,
+    user &&
+      ((ownerId && String(ownerId) === String(user.id)) ||
+        user.email.toLowerCase() === orderEmail),
+  )
+  const isVerifiedGuestOrder = Boolean(
+    !ownerId && validation.data.email && validation.data.email === orderEmail,
   )
 
-  if (!isStaff && !isOwner) {
+  if (!user && !isVerifiedGuestOrder) {
+    return apiError('UNAUTHORIZED', 'Sign in to confirm payment.', 401)
+  }
+
+  if (user && !isStaff && !isOwner) {
     return apiError('FORBIDDEN', 'You do not have permission to confirm payment for this order.', 403)
   }
 

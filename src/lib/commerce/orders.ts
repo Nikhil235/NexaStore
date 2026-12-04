@@ -138,6 +138,7 @@ export async function createCheckoutOrder(params: {
   giftCardCode?: string | null
   codOtpCode?: string
   codOtpToken?: string
+  preferredProvider?: 'demo_gateway' | 'razorpay'
   attribution?: {
     utmSource?: string
     utmMedium?: string
@@ -504,6 +505,7 @@ export async function createCheckoutOrder(params: {
         email: params.email,
         idempotencyKey: params.idempotencyKey,
         receipt: orderNumber,
+        preferredProvider: params.preferredProvider,
       })
     } catch (err) {
       await releaseOrderReservations(
@@ -635,6 +637,7 @@ export async function createCheckoutOrder(params: {
 export async function retryCheckoutPayment(params: {
   orderId: string
   idempotencyKey: string
+  preferredProvider?: 'demo_gateway' | 'razorpay'
 }) {
   const payload = await getPayloadClient()
 
@@ -764,6 +767,7 @@ export async function retryCheckoutPayment(params: {
       email: String(order.email ?? ''),
       idempotencyKey: params.idempotencyKey,
       receipt: `${orderNumber}-R${attempt}`,
+      preferredProvider: params.preferredProvider,
     })
   } catch (err) {
     if (createdNewReservations || activeRes.docs.length > 0) {

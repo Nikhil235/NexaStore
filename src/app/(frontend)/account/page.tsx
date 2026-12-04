@@ -50,8 +50,9 @@ export default function AccountProfilePage() {
 
       <form onSubmit={handleSave} className="mt-6 max-w-lg space-y-4">
         <div>
-          <label className="block text-xs font-medium text-ink">Full Name</label>
+          <label htmlFor="account-full-name" className="block text-xs font-medium text-ink">Full Name</label>
           <input
+            id="account-full-name"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -60,7 +61,7 @@ export default function AccountProfilePage() {
         </div>
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="block text-xs font-medium text-ink">Email Address</label>
+            <label htmlFor="account-email" className="block text-xs font-medium text-ink">Email Address</label>
             {user?.emailVerified ? (
               <span className="inline-flex items-center rounded-full bg-sage/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sage uppercase">
                 Verified
@@ -100,14 +101,16 @@ export default function AccountProfilePage() {
             )}
           </div>
           <input
+            id="account-email"
             disabled
             value={user?.email ?? ''}
             className="mt-1.5 w-full rounded-xl border border-hairline bg-stone-soft px-4 py-2.5 font-mono text-base text-muted sm:text-sm"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-ink">Indian Mobile (+91)</label>
+          <label htmlFor="account-phone" className="block text-xs font-medium text-ink">Indian Mobile (+91)</label>
           <input
+            id="account-phone"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91 98765 43210"
@@ -115,8 +118,9 @@ export default function AccountProfilePage() {
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-ink">Business GSTIN (Optional)</label>
+          <label htmlFor="account-gstin" className="block text-xs font-medium text-ink">Business GSTIN (Optional)</label>
           <input
+            id="account-gstin"
             maxLength={15}
             value={gstin}
             onChange={(e) => setGstin(e.target.value.toUpperCase())}

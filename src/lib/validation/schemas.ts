@@ -113,6 +113,7 @@ export const createOrderSchema = z.object({
 
 export const confirmPaymentSchema = z.object({
   orderNumber: z.string().trim().min(4),
+  email: z.string().trim().email().toLowerCase().optional(),
   outcome: z.enum(['succeed', 'fail']).default('succeed'),
   upiId: z.string().trim().max(80).optional(),
   cardLast4: z.string().trim().max(4).optional(),

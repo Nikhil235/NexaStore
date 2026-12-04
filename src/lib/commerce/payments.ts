@@ -112,6 +112,7 @@ export async function initializeGatewayPayment(params: {
   email: string
   idempotencyKey?: string
   receipt?: string
+  preferredProvider?: 'demo_gateway' | 'razorpay'
 }): Promise<{
   provider: ActivePaymentProvider
   providerPaymentIntentId: string
@@ -127,15 +128,24 @@ export async function initializeGatewayPayment(params: {
     }
   }
 
-  const provider = detectOnlineProvider()
+  const allowQaOverride =
+    process.env.NODE_ENV !== 'production' && process.env.QA_E2E_ISOLATED === 'true'
+  const provider =
+    allowQaOverride && params.preferredProvider
+      ? params.preferredProvider
+      : allowQaOverride && process.env.QA_DEFAULT_PROVIDER === 'demo_gateway'
+        ? 'demo_gateway'
+        : detectOnlineProvider()
   const amountPaise = Math.round(params.amountInr * 100)
 
   // Razorpay Orders API integration (key secret stays strictly server-side)
+  const razorpayApiBase =
+    process.env.RAZORPAY_API_BASE_URL?.trim().replace(/\/$/, '') || 'https://api.razorpay.com'
   if (provider === 'razorpay' && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
     const auth = Buffer.from(
       `${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`,
     ).toString('base64')
-    const res = await fetch('https://api.razorpay.com/v1/orders', {
+    const res = await fetch(`${razorpayApiBase}/v1/orders`, {
       method: 'POST',
       signal: AbortSignal.timeout(15_000),
       headers: {
@@ -736,6 +746,8 @@ export async function executeGatewayRefund(params: {
   const cleanAmt = Math.max(1, Math.round(params.amountInr))
   const payId = params.providerPaymentId?.trim() || ''
 
+  const razorpayApiBase =
+    process.env.RAZORPAY_API_BASE_URL?.trim().replace(/\/$/, '') || 'https://api.razorpay.com'
   if (
     params.provider === 'razorpay' &&
     payId.startsWith('pay_') &&
@@ -745,7 +757,7 @@ export async function executeGatewayRefund(params: {
     const auth = Buffer.from(
       `${process.env.RAZORPAY_KEY_ID.trim()}:${process.env.RAZORPAY_KEY_SECRET.trim()}`,
     ).toString('base64')
-    const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(payId)}/refund`, {
+    const res = await fetch(`${razorpayApiBase}/v1/payments/${encodeURIComponent(payId)}/refund`, {
       method: 'POST',
       headers: {
         Authorization: `Basic ${auth}`,
@@ -809,4 +821,91 @@ export async function executeGatewayRefund(params: {
     status: 'processed',
     mode: params.provider === 'cod' ? 'manual_cod' : 'demo_adapter',
   }
+}
+
+export async function reconcileMissedRazorpayWebhook(params: {
+  orderId: string
+  razorpayOrderId: string
+}): Promise<{
+  outcome: 'captured' | 'failed' | 'pending' | 'already_paid'
+  order: Record<string, unknown>
+}> {
+  const payload = await getPayloadClient()
+  const order = (await payload.findByID({
+    collection: 'orders',
+    id: params.orderId,
+    overrideAccess: true,
+    depth: 0,
+  })) as unknown as Record<string, unknown>
+
+  if (order.paymentStatus === 'paid') {
+    return { outcome: 'already_paid', order }
+  }
+
+  const keyId = process.env.RAZORPAY_KEY_ID?.trim()
+  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim()
+  if (!keyId || !keySecret) {
+    throw new Error('Razorpay credentials are required to reconcile missed webhooks.')
+  }
+
+  const razorpayApiBase =
+    process.env.RAZORPAY_API_BASE_URL?.trim().replace(/\/$/, '') || 'https://api.razorpay.com'
+  const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64')
+  const res = await fetch(
+    `${razorpayApiBase}/v1/orders/${encodeURIComponent(params.razorpayOrderId)}/payments`,
+    {
+      method: 'GET',
+      headers: { Authorization: `Basic ${auth}` },
+      signal: AbortSignal.timeout(10_000),
+    },
+  )
+
+  if (!res.ok) {
+    throw new Error(`Razorpay payments lookup failed (${res.status}).`)
+  }
+
+  const json = (await res.json()) as {
+    items?: Array<{
+      id?: string
+      status?: string
+      amount?: number
+      currency?: string
+      error_description?: string | null
+    }>
+  }
+  const items = Array.isArray(json.items) ? json.items : []
+  const captured = items.find((item) => item.status === 'captured')
+  if (captured?.id) {
+    const updated = await reconcilePaymentSucceeded({
+      orderId: String(order.id),
+      providerPaymentIntentId: params.razorpayOrderId,
+      gatewayPaymentId: captured.id,
+      expectedAmountPaise: typeof captured.amount === 'number' ? captured.amount : undefined,
+      expectedCurrency: captured.currency ?? undefined,
+      metadata: {
+        reconciledVia: 'missed_webhook_poll',
+        razorpayOrderId: params.razorpayOrderId,
+        razorpayPaymentId: captured.id,
+        reconciledAt: new Date().toISOString(),
+      },
+    })
+    return { outcome: 'captured', order: updated }
+  }
+
+  const hasPending = items.some((item) => item.status === 'created' || item.status === 'authorized')
+  const failedItem = items.find((item) => item.status === 'failed')
+  if (!hasPending && failedItem && order.status === 'pending_payment') {
+    const updated = await reconcilePaymentFailed({
+      orderId: String(order.id),
+      providerPaymentIntentId: params.razorpayOrderId,
+      gatewayPaymentId: failedItem.id,
+      failureReason: failedItem.error_description || 'Razorpay payment failed during reconciliation',
+      metadata: {
+        reconciledVia: 'missed_webhook_poll',
+      },
+    })
+    return { outcome: 'failed', order: updated }
+  }
+
+  return { outcome: 'pending', order }
 }

@@ -271,6 +271,7 @@ export function CatalogExplorer({
           max={40000}
           step={1000}
           value={maxPrice}
+          aria-label="Maximum price"
           onChange={(e) => {
             setMaxPrice(Number(e.target.value))
             setPage(1)

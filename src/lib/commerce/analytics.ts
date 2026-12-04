@@ -105,12 +105,12 @@ export async function buildAnalyticsPayload(
               ORDER BY count DESC`,
       }),
       sqlClient.execute({
-        sql: `SELECT UPPER(COALESCE(payment_method, 'upi')) AS method,
+        sql: `SELECT UPPER(COALESCE(CAST(payment_method AS TEXT), 'upi')) AS method,
                      COUNT(*) AS count,
                      COALESCE(SUM(grand_total), 0) AS revenue
               FROM orders
               WHERE status NOT IN ('cancelled','refunded','payment_failed')
-              GROUP BY UPPER(COALESCE(payment_method, 'upi'))
+              GROUP BY UPPER(COALESCE(CAST(payment_method AS TEXT), 'upi'))
               ORDER BY revenue DESC`,
       }),
       sqlClient.execute({

@@ -604,6 +604,7 @@ function CheckoutContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderNumber: pendingOrder.orderNumber,
+          email,
           outcome,
           upiId: paymentMethod === 'upi' ? upiVpa : undefined,
           cardLast4: paymentMethod === 'card' ? '4242' : undefined,
@@ -882,8 +883,9 @@ function CheckoutContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink">Indian Mobile (+91) *</label>
+                <label htmlFor="checkout-phone" className="block text-xs font-medium text-ink">Indian Mobile (+91) *</label>
                 <input
+                  id="checkout-phone"
                   type="tel"
                   required
                   autoComplete="tel"
@@ -896,10 +898,11 @@ function CheckoutContent() {
               <div className="sm:col-span-2">
                 {showGstinField || buyerGstin ? (
                   <>
-                    <label className="block text-xs font-medium text-ink">
+                    <label htmlFor="checkout-gstin" className="block text-xs font-medium text-ink">
                       Business GSTIN (Optional — for B2B Input Tax Credit)
                     </label>
                     <input
+                      id="checkout-gstin"
                       type="text"
                       maxLength={15}
                       value={buyerGstin}
@@ -926,8 +929,9 @@ function CheckoutContent() {
             <h2 className="font-display text-2xl text-ink">2. Indian Delivery Address</h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-ink">Recipient Full Name *</label>
+                <label htmlFor="checkout-full-name" className="block text-xs font-medium text-ink">Recipient Full Name *</label>
                 <input
+                  id="checkout-full-name"
                   required
                   autoComplete="name"
                   value={fullName}
@@ -936,10 +940,11 @@ function CheckoutContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink">
+                <label htmlFor="checkout-pincode" className="block text-xs font-medium text-ink">
                   6-Digit Pincode * (Auto-fills City &amp; State)
                 </label>
                 <input
+                  id="checkout-pincode"
                   required
                   inputMode="numeric"
                   autoComplete="postal-code"
@@ -954,10 +959,11 @@ function CheckoutContent() {
                 )}
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-ink">
+                <label htmlFor="checkout-address-line1" className="block text-xs font-medium text-ink">
                   Flat, House No., Building, Street *
                 </label>
                 <input
+                  id="checkout-address-line1"
                   required
                   autoComplete="address-line1"
                   value={line1}
@@ -966,8 +972,9 @@ function CheckoutContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink">City *</label>
+                <label htmlFor="checkout-city" className="block text-xs font-medium text-ink">City *</label>
                 <input
+                  id="checkout-city"
                   required
                   autoComplete="address-level2"
                   value={city}
@@ -976,8 +983,9 @@ function CheckoutContent() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink">State / UT *</label>
+                <label htmlFor="checkout-state" className="block text-xs font-medium text-ink">State / UT *</label>
                 <select
+                  id="checkout-state"
                   required
                   value={state}
                   onChange={(e) => setState(e.target.value)}
@@ -994,8 +1002,9 @@ function CheckoutContent() {
                 {showAddressExtras || line2 || landmark ? (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-medium text-ink">Area / Locality</label>
+                      <label htmlFor="checkout-address-line2" className="block text-xs font-medium text-ink">Area / Locality</label>
                       <input
+                        id="checkout-address-line2"
                         autoComplete="address-line2"
                         value={line2}
                         onChange={(e) => setLine2(e.target.value)}
@@ -1003,8 +1012,9 @@ function CheckoutContent() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-ink">Landmark (Optional)</label>
+                      <label htmlFor="checkout-landmark" className="block text-xs font-medium text-ink">Landmark (Optional)</label>
                       <input
+                        id="checkout-landmark"
                         value={landmark}
                         onChange={(e) => setLandmark(e.target.value)}
                         placeholder="Near metro / park"
@@ -1068,6 +1078,7 @@ function CheckoutContent() {
                       className="rounded-lg border border-hairline bg-surface px-3 py-2 text-xs text-ink"
                     />
                     <select
+                      aria-label="Billing State or Union Territory"
                       value={billState}
                       onChange={(e) => setBillState(e.target.value)}
                       className="rounded-lg border border-hairline bg-surface px-3 py-2 text-xs text-ink"
