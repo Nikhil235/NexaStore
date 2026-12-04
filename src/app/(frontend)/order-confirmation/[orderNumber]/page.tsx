@@ -137,7 +137,11 @@ function OrderConfirmationContent({ orderNumber }: { orderNumber: string }) {
         const confirmRes = await fetch('/api/checkout/payments/confirm', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderNumber, outcome: 'succeed' }),
+          body: JSON.stringify({
+            orderNumber,
+            ...(retryEmail ? { email: retryEmail } : {}),
+            outcome: 'succeed',
+          }),
         })
         const confirmJson = await confirmRes.json()
         if (!confirmRes.ok || !confirmJson.success) {

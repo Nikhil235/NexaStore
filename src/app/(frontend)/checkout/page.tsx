@@ -110,7 +110,7 @@ function CheckoutContent() {
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  // Interactive Test Payment Gateway Modal state (only when DEMO_PAYMENTS=true in non-prod)
+  // Interactive Test Payment Gateway Modal state (active when DEMO_PAYMENTS=true)
   const [pendingOrder, setPendingOrder] = useState<{
     orderNumber: string
     grandTotal: number
@@ -164,6 +164,13 @@ function CheckoutContent() {
       setRetryGuestEmailRequired(false)
       if (fetchedOrder.email) {
         setEmail((prev) => prev || String(fetchedOrder.email))
+      }
+      if (
+        fetchedOrder.paymentMethod === 'upi' ||
+        fetchedOrder.paymentMethod === 'card' ||
+        fetchedOrder.paymentMethod === 'netbanking'
+      ) {
+        setPaymentMethod(fetchedOrder.paymentMethod)
       }
 
       if (!eligible) {

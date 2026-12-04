@@ -216,27 +216,27 @@ describe('Razorpay signature verification, webhooks & payment reconciliation', (
     ).toBe(false)
   })
 
-  it('enforces DEMO_PAYMENTS=true and non-production NODE_ENV lock', () => {
+  it('enables demo payments in any environment when DEMO_PAYMENTS=true and disables otherwise', () => {
     delete process.env.ALLOW_LOCAL_DEMO_PAYMENTS
     process.env.DEMO_PAYMENTS = 'true'
     vi.stubEnv('NODE_ENV', 'development')
     expect(isDemoPaymentsEnabled()).toBe(true)
 
     vi.stubEnv('NODE_ENV', 'production')
-    expect(isDemoPaymentsEnabled()).toBe(false)
-
-    // Localhost preview escape hatch only activates on localhost/127.0.0.1 when explicitly opted in
-    process.env.ALLOW_LOCAL_DEMO_PAYMENTS = 'true'
-    process.env.NEXT_PUBLIC_SITE_URL = 'https://nexastore.in'
-    expect(isDemoPaymentsEnabled()).toBe(false)
+    process.env.NEXT_PUBLIC_SITE_URL = 'https://nexastore-india.vercel.app'
+    expect(isDemoPaymentsEnabled()).toBe(true)
 
     process.env.NEXT_PUBLIC_SITE_URL = 'http://localhost:3000'
     expect(isDemoPaymentsEnabled()).toBe(true)
 
-    vi.stubEnv('NODE_ENV', 'development')
     process.env.DEMO_PAYMENTS = 'false'
     expect(isDemoPaymentsEnabled()).toBe(false)
-    delete process.env.ALLOW_LOCAL_DEMO_PAYMENTS
+
+    vi.stubEnv('NODE_ENV', 'development')
+    expect(isDemoPaymentsEnabled()).toBe(false)
+
+    delete process.env.DEMO_PAYMENTS
+    expect(isDemoPaymentsEnabled()).toBe(false)
     vi.unstubAllEnvs()
   })
 

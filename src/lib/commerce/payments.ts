@@ -48,12 +48,7 @@ export interface ClientCheckoutConfig {
 }
 
 export function isDemoPaymentsEnabled(): boolean {
-  if (process.env.DEMO_PAYMENTS !== 'true') return false
-  if (process.env.NODE_ENV !== 'production') return true
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').trim().toLowerCase()
-  const isLocalHost =
-    siteUrl.startsWith('http://localhost') || siteUrl.startsWith('http://127.0.0.1')
-  return process.env.ALLOW_LOCAL_DEMO_PAYMENTS === 'true' && isLocalHost
+  return process.env.DEMO_PAYMENTS === 'true'
 }
 
 export function detectOnlineProvider(): 'razorpay' | 'stripe' | 'demo_gateway' {
@@ -212,7 +207,7 @@ export async function initializeGatewayPayment(params: {
     throw new Error('No online payment gateway is configured and demo payments are disabled.')
   }
 
-  // Interactive Demo / Test Payment Adapter (only when DEMO_PAYMENTS=true outside production)
+  // Interactive Demo / Test Payment Adapter (active when DEMO_PAYMENTS=true)
   return {
     provider: 'demo_gateway',
     providerPaymentIntentId: `nxpay_${params.orderNumber.toLowerCase()}_${crypto.randomBytes(4).toString('hex')}`,
